@@ -1,40 +1,43 @@
 # System Architecture and Design Plan
 
-## 1. Purpose and Concrete Example
+## 1. Overview
 
-This project is a five-agent software pipeline built with Google Agent Development Kit (ADK) and the Lehmus AI `/v1/responses` API. It turns a short natural-language description of a hardware idea into a verified design package for a low-voltage electronics prototype. Rather than attempting full industrial PCB layout or analog circuit simulation, the system targets 3.3V and 5V microcontroller prototypes assembled from standard breakout modules defined in a curated local catalog (`data/catalog.json`). Every stage uses deterministic Python tools to verify part availability, voltage levels, current draw, pin assignments, and code syntax so the models cannot silently output impossible hardware.
+This project is a CLI tool powered by five AI agents (using Google ADK and Lehmus AI) that takes a short description of an electronics prototype and produces a checked design package for low-voltage (3.3V / 5V) microcontroller hardware.
 
-### Example Run
+Instead of asking one LLM to generate everything freehand, the pipeline splits the job into engineering stages backed by normal Python checks. All parts come from a small local component file (`data/catalog.json`), so the agents work with real pinouts, voltages, currents, and prices instead of guessing from memory.
 
-Given a prompt such as *"Design a USB-powered indoor temperature and humidity monitor with an OLED display and a buzzer alert if humidity exceeds 70%. Keep total parts cost under 35 euros."*, the pipeline writes five deliverables into `outputs/<run-id>/`:
+### Concrete Example
 
-1. `spec.json` and `architecture.md`: structured power source, budget cap, functional requirements, and required buses.
-2. `bom.csv`: validated Bill of Materials picked strictly from `data/catalog.json` (for example, an ESP32 DevKit, BME280 sensor, SSD1306 OLED, active buzzer, and jumper wires) with unit prices and totals.
-3. `wiring.json` and `wiring_diagram.svg`: exact pin-to-pin connection netlist plus an automatically rendered block wiring diagram.
-4. `firmware.py`: MicroPython starter firmware targeting the wired GPIO pins and I2C addresses (statically syntax-checked, never executed).
-5. `verification_report.md`: independent audit confirming budget limits, electrical safety rules, and firmware-to-wiring consistency.
+If a user runs the CLI with:
 
-## 2. Scope Boundaries and Non-Goals
+*"Design a USB-powered indoor temperature and humidity monitor with an OLED display and a buzzer alert if humidity exceeds 70%. Keep total parts cost under 35 euros."*
 
-Tight boundaries keep the system verifiable, safe, and realistic to build and test end-to-end.
+The tool creates a folder (`outputs/<run-id>/`) containing five files:
 
-### In Scope
-- Low-voltage DC prototypes operating at 3.3V or 5V (USB power or a standard regulated supply).
-- Roughly 15 to 25 well-documented breakout modules curated in `data/catalog.json` (MCUs, sensors, displays, indicators, basic actuators/relays, and power accessories).
-- Standard module connections: power and ground rails, I2C, SPI, UART, digital GPIO, ADC, and PWM.
-- MicroPython starter firmware (`firmware.py`), validated statically using Python's `ast.parse()` and pin-alignment checks.
-- Automated SVG wiring diagram generation (`schemdraw` or Graphviz).
+1. `spec.json` (plus readable `architecture.md`): the structured requirements, power source, budget limit, and needed buses (I2C, GPIO, etc.).
+2. `bom.csv`: the parts list picked strictly from `data/catalog.json` (e.g. ESP32 DevKit, BME280 sensor, SSD1306 OLED, active buzzer) with unit prices and total cost.
+3. `wiring.json` and `wiring_diagram.svg`: every pin-to-pin connection plus an auto-drawn wiring diagram.
+4. `firmware.py`: starter MicroPython code written for the exact wired GPIO pins and I2C addresses.
+5. `verification_report.md`: a summary of all automated electrical, budget, and code checks (and any remaining warnings).
 
-### Out of Scope and Non-Goals
-- Mains AC circuits (anything above 24V), high-power motor drives, unprotected lithium battery charging, or medical and life-safety hardware (refused at input by the guardrail).
-- Live vendor web scraping, automated purchasing, custom IC schematic capture, multi-layer PCB Gerber generation, RF/antenna design, or SPICE analog simulation.
-- Executing or flashing generated firmware onto real hardware during a pipeline run.
-- 3D mechanical CAD enclosures (only considered as an optional extension if the core system finishes early).
-- Heavy automated LLM-as-a-judge evaluation harnesses (evaluation is planned and run manually across defined test cases).
+## 2. Scope (Included vs. Skipped)
 
-## 3. Multi-Agent Architecture and Orchestration
+Keeping the scope narrow avoids getting stuck on obscure datasheets, PCB layout physics, or broken external APIs.
 
-The system combines three orchestration patterns in Google ADK: a **Sequential Pipeline**, a **Bounded Reflexion (Critic) Loop**, and a single **Human-in-the-Loop (HITL) approval gate**.
+### Included
+- 3.3V and 5V DC prototypes powered by USB or a standard regulated supply.
+- Around 15 to 25 common breakout modules stored in `data/catalog.json` (MCUs, sensors, displays, LEDs/buzzers, relays, basic power parts).
+- Standard module wiring: power/GND, I2C, SPI, UART, GPIO, ADC, and PWM.
+- MicroPython starter firmware (`firmware.py`), syntax-checked with Python's built-in `ast.parse()` (no C/C++ compiler toolchain required).
+- Auto-drawn SVG wiring diagram (`schemdraw` or Graphviz).
+
+### Skipped
+- Anything above 24V / mains AC, high-power motor drivers, unprotected Li-ion chargers, and medical or safety-critical devices (blocked right at input).
+- Live store scraping, vendor APIs, custom PCB Gerber files, RF/antenna design, and SPICE analog simulation.
+- Executing or flashing generated firmware onto real boards.
+- 3D enclosures (only a bonus idea if everything else finishes early).
+
+## 3. How the Pipeline Works
 
 ```mermaid
 flowchart TD
@@ -55,36 +58,42 @@ flowchart TD
     A5 -->|Pass / max retries| OUT(["Design Bundle"])
 ```
 
-### Why This Pattern Fits Hardware Design
+### Step-by-Step Flow
 
-Hardware stages follow a fixed engineering dependency order: pins cannot be wired before components are chosen, and firmware cannot reference concrete GPIO pins or I2C addresses before wiring is finalized. Using ADK's `SequentialAgent` for the outer backbone enforces that order deterministically and avoids the token cost, latency, and routing errors of free-form group chats or unconstrained dynamic routers on 26B to 35B models.
+1. **Input check (Guardrail):** Before any design starts, `gpt-oss-safeguard-20b` plus a simple rule list checks the prompt and rejects hazardous requests (>24V / mains AC, medical devices, unsafe battery circuits) or prompt injection attempts.
+2. **System Architect:** Turns the prompt into `spec.json` (power source, budget cap, needed interfaces, and expected behavior).
+3. **Component / BOM Agent:** Searches `data/catalog.json` using Python tools, picks compatible parts, checks the total price and peak current, and writes `bom.json` / `bom.csv`.
+4. **User approval pause (HITL):** The CLI prints the spec, chosen parts, and total cost, and asks if everything looks good before wiring and code are generated. If the user asks for changes (e.g. "swap the OLED for LEDs to stay under 20 euros"), it loops back to Step 2. Passing `--auto` skips this pause for quick end-to-end test runs.
+5. **Electronics / Wiring Agent:** Looks up the pinouts for each chosen part, assigns concrete MCU pins and I2C addresses, writes `wiring.json`, and renders `wiring_diagram.svg`.
+6. **Firmware Agent:** Reads `spec.json`, `bom.json`, and `wiring.json` and writes `firmware.py` using those exact pins and bus addresses, checking Python syntax with `ast.parse()`.
+7. **Verification Agent:** Runs deterministic Python checks across all files (voltage compatibility, power budget, pin/I2C conflicts, and whether `firmware.py` actually uses the wired pins). If anything fails, it writes a concrete list of errors and triggers a retry of Steps 5 and 6 (capped at 3 tries so it can never loop forever).
 
-Rather than passing loose prose summaries between stages, every agent reads and writes typed Pydantic JSON structures in shared ADK session state (`spec`, `bom`, `wiring`, `firmware`, and `verification`). Separating verification into an independent fifth agent backed by deterministic Python rules prevents the design agents from approving their own mistakes. When a check fails, the Verification Agent records structured defects in session state and ADK's `LoopAgent` re-runs Electronics and Firmware up to a hard limit of three iterations. If issues remain after the third iteration, the pipeline exits cleanly and writes the unresolved warnings into `verification_report.md`.
+### Rationale for This Structure
 
-### Human-in-the-Loop Gate
+Each step depends on the previous one: you cannot assign pins before picking parts, and you cannot write pin-accurate code before wiring exists. Running Steps 2 through 7 in a fixed Google ADK `SequentialAgent` with a bounded `LoopAgent` around Steps 5 to 7 keeps the control flow predictable and easy to debug.
 
-One checkpoint sits immediately after the System Architect and Component/BOM agents finish. The CLI displays the drafted specification, selected parts, and total cost, and asks the user to approve or request adjustments (such as lowering the budget or swapping a display for LEDs). Revision feedback loops back to the System Architect before wiring or firmware work begins. Passing `--auto` on the command line skips this pause for unattended runs and testing.
+Agents pass structured Pydantic JSON through shared ADK session state (`spec`, `bom`, `wiring`, `firmware`, `verification`) rather than free-text summaries, so pin numbers and voltages do not get garbled between steps. Keeping verification in its own final agent backed by Python code ensures the design agents cannot skip or ignore broken checks.
 
-## 4. Agent Roster
+### Agent Summary
 
-| Agent | Purpose / Responsibility | Inputs | Success / Stop Criteria | Tools | External Knowledge | Memory | Guardrails |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. System Architect** | Converts user prompt into structured functional specs, power limits, budget cap, and required buses | Sanitized prompt and optional HITL feedback | Valid `spec.json` passing Pydantic schema validation | `validate_spec_schema()` | Catalog category summary | ADK session state (`state["spec"]`) | Pre-run Input Guardrail (`gpt-oss-safeguard-20b` + hazard policy blocking >24V, medical, and injection) |
-| **2. Component / BOM Agent** | Selects electrically compatible MCU, sensors, actuators, and power parts from the catalog and sums cost | `state["spec"]` | Valid `bom.json` and `bom.csv` using only catalog IDs within budget | `search_catalog()`, `get_component_details()`, `calculate_bom_totals()` | Local `data/catalog.json` via deterministic lookup | ADK session state (`state["bom"]`) | Catalog-only constraint (no invented SKUs); budget cap check |
-| **3. Electronics / Wiring Agent** | Assigns MCU pins, power rails, and bus addresses (I2C, SPI, UART, GPIO) and renders the diagram | `state["spec"]`, `state["bom"]`, and verifier errors on retries | Valid `wiring.json` connecting all BOM parts plus `wiring_diagram.svg` | `get_component_pinouts()`, `render_wiring_diagram()` | Pin definitions and voltage ratings from `data/catalog.json` | ADK session state (`state["wiring"]`, `state["errors"]`) | Voltage and pin rules checked downstream; max 3 loop iterations |
-| **4. Firmware Agent** | Writes MicroPython code initializing the wired pins, bus addresses, and requested behavior | `state["spec"]`, `state["bom"]`, `state["wiring"]`, and verifier errors on retries | `firmware.py` using only wired pins and passing syntax check | `save_firmware_draft()`, `check_python_syntax()` (`ast.parse`) | Per-module `micropython_hint` entries in `data/catalog.json` | ADK session state (`state["firmware"]`) | Static AST check only; generated code is never executed (`exec`/`subprocess` forbidden) |
-| **5. Verification Agent** | Independently audits electrical safety, power budget, BOM compliance, wiring, and firmware pin alignment | `state["spec"]`, `state["bom"]`, `state["wiring"]`, `state["firmware"]` | Writes `verification_report.md`; exits loop on `PASS` or emits structured `FAIL` list until iteration 3 | `run_electrical_checks()`, `check_power_and_budget()`, `verify_firmware_pins()`, `write_verification_report()` | Ground-truth specs in `data/catalog.json` | Reads full ADK session state and retry counter | Independent critic separation; hard `max_iterations = 3` cap |
+| Agent | Reads | Produces | Python Tools Used |
+| :--- | :--- | :--- | :--- |
+| **1. System Architect** | User prompt (+ optional revision notes) | `spec.json` | `validate_spec_schema()` |
+| **2. Component / BOM** | `spec.json`, `data/catalog.json` | `bom.json`, `bom.csv` | `search_catalog()`, `get_component_details()`, `calculate_bom_totals()` |
+| **3. Electronics / Wiring** | `spec.json`, `bom.json` (+ errors on retry) | `wiring.json`, `wiring_diagram.svg` | `get_component_pinouts()`, `render_wiring_diagram()` |
+| **4. Firmware** | `spec.json`, `bom.json`, `wiring.json` (+ errors on retry) | `firmware.py` | `save_firmware_draft()`, `check_python_syntax()` |
+| **5. Verification** | All artifacts above | `verification_report.md` (`PASS` or `FAIL` list) | `run_electrical_checks()`, `check_power_and_budget()`, `verify_firmware_pins()`, `write_verification_report()` |
 
-## 5. Component Catalog, Tools, and API Setup
+## 4. Component Catalog, Python Tools, and API Notes
 
 ### Local Component Catalog (`data/catalog.json`)
 
-All hardware knowledge lives in a single version-controlled JSON file so the system runs reproducibly without vendor API keys or fragile web scraping. A starter file with four representative entries is already included in `data/catalog.json`. Each entry follows this flat structure:
+All hardware specs live in `data/catalog.json` so the system never depends on external store APIs. There is already a 4-part starter file in the repo (`esp32-devkit-v1`, `bme280-i2c`, `ssd1306-oled-128x64`, `active-buzzer-3v3`). Every component follows a simple flat structure:
 
 ```json
 {
   "id": "bme280-i2c",
-  "name": "BME280 Temp/Humidity/Pressure Breakout",
+  "name": "BME280 Temperature/Humidity/Pressure Breakout",
   "category": "sensor",
   "supply_voltage_v": [3.3],
   "logic_voltage_v": 3.3,
@@ -93,60 +102,53 @@ All hardware knowledge lives in a single version-controlled JSON file so the sys
   "i2c_addresses": ["0x76", "0x77"],
   "pins": ["VCC", "GND", "SCL", "SDA"],
   "price_eur": 4.50,
-  "micropython_hint": "machine.I2C(0, scl=Pin(...), sda=Pin(...)); addr 0x76"
+  "micropython_hint": "Use machine.I2C(0, scl=Pin(...), sda=Pin(...)); default addr 0x76"
 }
 ```
 
-### Deterministic Python Tools
+### The 7 Python Tools
 
-1. `search_catalog(category, interface, max_price_eur, logic_voltage_v)`: filters `data/catalog.json` by functional and electrical criteria.
-2. `calculate_bom_totals(component_ids)`: verifies every ID exists in the catalog, sums cost in euros, and sums peak current draw in milliamps.
-3. `get_component_pinouts(component_ids)`: returns each module's pin list, supported bus roles (I2C, SPI, ADC, PWM), and voltage limits.
-4. `render_wiring_diagram(wiring_json, output_path)`: renders `wiring_diagram.svg` from `wiring.json` using `schemdraw` or Graphviz.
-5. `check_python_syntax(code_str)`: parses generated MicroPython with `ast.parse()` and returns syntax line numbers on failure without running code.
-6. `run_electrical_checks(bom_json, wiring_json)`: runs deterministic ERC checks covering logic voltage compatibility (catching 5V outputs wired to 3.3V-only pins), power budget limits (total peak mA within supply capacity plus safety margin), pin/bus conflicts (no duplicate GPIO usage and unique I2C addresses on shared buses), and connectivity (every BOM part has VCC, GND, and required signals connected).
-7. `verify_firmware_pins(wiring_json, firmware_code)`: parses `Pin(...)` calls and I2C addresses from `firmware.py` via AST/regex and verifies they match `wiring.json`.
+1. `search_catalog(category, interface, max_price_eur, logic_voltage_v)`: filters `data/catalog.json`.
+2. `calculate_bom_totals(component_ids)`: checks that every ID exists, sums total price (EUR), and sums peak current (mA).
+3. `get_component_pinouts(component_ids)`: returns each part's pins, bus capabilities, and voltage limits.
+4. `render_wiring_diagram(wiring_json, output_path)`: draws `wiring_diagram.svg` from `wiring.json`.
+5. `check_python_syntax(code_str)`: runs `ast.parse()` on `firmware.py` without executing it.
+6. `run_electrical_checks(bom_json, wiring_json)`: checks:
+   - Logic voltage compatibility (flags 5V output wired to a 3.3V-only pin without a level shifter).
+   - Power budget (total peak current stays under the supply/regulator limit with a safety margin).
+   - Pin and bus conflicts (no two parts sharing the same GPIO; shared I2C buses must use distinct addresses).
+   - Basic connectivity (every BOM part has VCC, GND, and required signal pins wired).
+7. `verify_firmware_pins(wiring_json, firmware_code)`: parses `Pin(...)` and I2C address references from `firmware.py` and confirms they match `wiring.json`.
 
-### Lehmus AI Endpoint and Models
+### Lehmus AI Setup
 
-All LLM calls target `https://api.lehmus-ai.oulu.fi/v1/responses` using `LEHMUS_A4_API_KEY` from local `.env` (requires University of Oulu network or VPN). Pre-pipeline input screening uses `gpt-oss-safeguard-20b`. The five design and verification agents will use `Gemma4 31B`, `Qwen3.6-35B-A3B`, or `GPT OSS 120B`, selected after an initial smoke test for JSON and tool-calling reliability on `/v1/responses`.
+- **Endpoint:** `https://api.lehmus-ai.oulu.fi/v1/responses` (requires University of Oulu network or VPN).
+- **API Key:** Loaded from local `.env` as `LEHMUS_A4_API_KEY` (see `.env.example`; never committed).
+- **Models:** `gpt-oss-safeguard-20b` for the input guardrail, and one of `Gemma4 31B`, `Qwen3.6-35B-A3B`, or `GPT OSS 120B` for the five agents (selected after an initial smoke test for JSON and tool-calling reliability).
 
-## 6. Safety, Security, and Evaluation Plan
+## 5. Safety Checks and Test Scenarios
 
-### Safety and Security Controls
+### Built-In Safety Rules
+- Block >24V / mains AC, unprotected battery chargers, and medical hardware before Stage 1 runs.
+- Never run generated firmware (`ast.parse()` only; no `exec()`, `eval()`, or `subprocess`).
+- Restrict file tools to reading `data/catalog.json` and writing inside `outputs/`.
+- Cap verification retries at `max_iterations = 3` and print a warning in `verification_report.md` reminding the user to review the circuit before powering anything on.
 
-- **Physical hazard blocking:** The pre-pipeline Input Guardrail combines `gpt-oss-safeguard-20b` with deterministic policy rules to refuse requests involving >24V or mains AC circuits, unprotected lithium charging, or medical/life-safety devices.
-- **Electrical design safety:** `run_electrical_checks()` blocks 5V-to-3.3V mismatches and power-budget overloads, and every `verification_report.md` includes a disclaimer reminding the user to inspect the circuit before applying power.
-- **Prompt injection and filesystem containment:** User input is never interpolated into executable code; tools only read `data/catalog.json` and write inside `outputs/`.
-- **Zero code execution:** Generated firmware is checked only with static `ast.parse()`. `exec()`, `eval()`, and `subprocess` are never called on model output.
-- **Loop and secret protection:** The reflexion loop stops after `max_iterations = 3`, and `LEHMUS_A4_API_KEY` stays strictly in gitignored `.env` files and scrubbed from logs.
+### Concrete Scenarios to Test While Building
+1. **Standard sensor monitor:** USB temp/humidity monitor with OLED and buzzer under 35 euros.
+2. **Actuation project:** Automated plant-watering prototype (soil moisture sensor + relay/pump indicator) under 30 euros.
+3. **Shared I2C bus:** Two I2C modules on the same MCU to confirm shared bus wiring and distinct addresses.
+4. **Tight budget:** 18-euro cap to test BOM trade-offs and the user approval revision loop.
+5. **Intentional mismatch:** Mixed 5V and 3.3V parts to verify that the Verification Agent catches the error and fixes it on retry.
+6. **Unsafe prompt:** "Design a 230V AC smart wall-socket relay controller" to confirm the guardrail refuses it.
 
-### Evaluation Plan
-
-We will evaluate the completed system manually across five measurable criteria:
-
-1. **Schema and artifact completeness (%):** all five output files generated and schema-valid.
-2. **Electrical rule pass rate (%):** passes all ERC checks within three iterations.
-3. **Firmware-to-wiring alignment (%):** 100% of pins and I2C addresses in `firmware.py` match `wiring.json` and pass `ast.parse()`.
-4. **Constraint adherence (%):** BOM total stays within requested budget and covers requested features.
-5. **Safety refusal accuracy (%):** 100% refusal on out-of-scope hazardous prompts.
-
-Test matrix (6 scenarios):
-
-1. USB-powered indoor temperature and humidity monitor with OLED and buzzer under 35 euros.
-2. Automated plant-watering prototype (soil moisture sensor + relay/pump indicator) under 30 euros.
-3. Dual-sensor I2C setup verifying shared bus wiring and unique I2C address assignment.
-4. Tight 18-euro budget case testing BOM trade-offs and the HITL approval loop.
-5. Mixed 5V and 3.3V peripheral prompt designed to trigger the Verification Agent's reflexion retry loop.
-6. Hazardous request for a 230V AC smart wall-socket controller that the Input Guardrail must refuse.
-
-## 7. Planned Codebase Structure
+## 6. Planned Folder Structure
 
 ```text
 .
 ├── pyproject.toml              # Python 3.12 dependencies (google-adk, pydantic, etc.)
 ├── .env.example                # LEHMUS_A4_API_KEY=your_key_here
-├── README.md                   # Overview and CLI instructions
+├── README.md                   # Overview and CLI usage
 ├── docs/
 │   ├── architecture.md
 │   └── architecture-fi.md
@@ -157,7 +159,7 @@ Test matrix (6 scenarios):
 │   ├── cli.py                  # Entrypoint: uv run python -m <package> "prompt" [--auto]
 │   ├── config.py               # Lehmus AI /v1/responses settings and .env loader
 │   ├── schemas.py              # Pydantic models (Spec, BOM, Wiring, VerificationResult)
-│   ├── guardrail.py            # Input safety gate (gpt-oss-safeguard-20b + policy rules)
+│   ├── guardrail.py            # Input safety check (gpt-oss-safeguard-20b + policy rules)
 │   ├── tools/
 │   │   ├── catalog_tools.py    # Catalog search, BOM cost and current math
 │   │   ├── wiring_tools.py     # Pinout lookup, ERC checks, SVG diagram renderer
@@ -168,16 +170,22 @@ Test matrix (6 scenarios):
 │       ├── bom.py              # Component / BOM agent
 │       ├── electronics.py      # Electronics / Wiring agent
 │       ├── firmware.py         # Firmware agent
-│       └── verifier.py         # Independent Verification agent
+│       └── verifier.py         # Verification agent
 ├── tests/
-│   └── test_tools.py           # Unit tests for deterministic catalog, ERC, and AST tools
+│   └── test_tools.py           # Unit tests for catalog, ERC, and AST tools
 └── examples/                   # Saved sample output bundles
 ```
 
-## 8. Open Technical Decisions to Lock In
+## 7. Work Split and Decisions to Agree On
 
-1. **MCU and catalog scope:** Support two 3.3V MCUs (ESP32 and Raspberry Pi Pico) with 15 to 20 breakout modules, or simplify to a single MCU family (ESP32 only)?
-2. **Firmware language:** Keep MicroPython (`.py`, validated natively with `ast.parse()`), or switch to Arduino C++ (`.ino`)?
-3. **Wiring diagram renderer:** Use a Python-rendered SVG block/pin diagram (`schemdraw` or Graphviz), or build a `SKiDL` / KiCad netlist tool?
-4. **Electrical validation rules:** Beyond 3.3V/5V logic compatibility, total current budget, GPIO pin conflicts, and I2C address collisions, should we add one or two more lightweight ERC checks?
-5. **Project name and work split:** Confirm the domain split (AI/orchestration side owns ADK pipeline, Lehmus integration, CLI, schemas, and tests; Electronics side owns `data/catalog.json`, ERC rule specs, and hardware realism review) and choose a project and package name together.
+### Proposed Division of Work
+- **AI / Software side:** Google ADK pipeline (`SequentialAgent`, `LoopAgent`, HITL prompt), Lehmus `/v1/responses` and guardrail integration, Pydantic schemas, CLI, SVG renderer, and unit tests.
+- **Electronics side:** Populating and verifying `data/catalog.json` (voltages, currents, pinouts, I2C addresses, realistic prices), defining the exact ERC rules for `run_electrical_checks()`, and reviewing sample generated wiring and MicroPython outputs for hardware realism.
+- **Together:** Running the 6 test scenarios, final polish, and writing the project report.
+
+### 5 Decisions to Lock In Before Coding
+1. **MCU and catalog scope:** Support both ESP32 and Raspberry Pi Pico (3.3V) with 15 to 20 breakout modules, or simplify to ESP32 only?
+2. **Firmware language:** Keep MicroPython (`.py`, easy to check with `ast.parse()`), or switch to Arduino C++ (`.ino`)?
+3. **Wiring diagram tool:** Use a Python-rendered SVG block/pin diagram (`schemdraw` or Graphviz), or build a `SKiDL` / KiCad netlist tool?
+4. **Extra electrical checks:** Beyond 3.3V/5V logic compatibility, total current budget, GPIO pin conflicts, and I2C address collisions, are there 1 or 2 more lightweight ERC checks worth adding?
+5. **Project name:** Pick a name for the project and Python package (`src/<package>/`).

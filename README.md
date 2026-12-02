@@ -6,22 +6,21 @@ This project is a multi-agent engineering assistant that converts a plain-Englis
 
 ```mermaid
 flowchart TD
-    U["User Prompt (CLI)"] --> G{"Input Guardrail\n(gpt-oss-safeguard-20b\n+ Hazard Policy)"}
-    G -- "Unsafe / >24V / Medical /\nPrompt Injection" --> R["Safe Refusal + Explanation"]
-    G -- "Safe & In-Scope" --> A1["1. System Architect Agent\n(Requirements, Power & Bus Plan)"]
-    A1 --> A2["2. Component / BOM Agent\n(Catalog Lookup + Budget Filter)"]
-    A2 --> H{"HITL Approval Gate\n(Skipped with --auto)"}
-    H -- "Request Tweaks\n(budget or parts)" --> A1
-    H -- "Approved" --> L
+    U(["User Prompt"]) --> G{"Input Guardrail"}
+    G -->|Unsafe| R(["Refuse Request"])
+    G -->|Safe| A1["1. System Architect"]
+    A1 --> A2["2. Component / BOM Agent"]
+    A2 --> H{"Approve Spec & BOM?"}
+    H -->|Revise| A1
+    H -->|Approve / --auto| A3
 
-    subgraph L["Bounded Build & Reflexion Loop (max 3 iterations)"]
-        direction TD
-        A3["3. Electronics / Wiring Agent\n(Pin Mapping + Diagram Render)"] --> A4["4. Firmware Agent\n(MicroPython Code Generation)"]
-        A4 --> A5["5. Verification Agent (Independent Critic)\n(Electrical, Power, AST & Pin Checks)"]
-        A5 -- "FAIL + Structured Error List\n(iterations < 3)" --> A3
+    subgraph Loop ["Verification Loop (max 3 iterations)"]
+        A3["3. Electronics / Wiring Agent"] --> A4["4. Firmware Agent"]
+        A4 --> A5["5. Verification Agent"]
+        A5 -->|Fail| A3
     end
 
-    A5 -- "PASS (or Max Retries Reached\nwith Explicit Warning Report)" --> OUT["Final Design Bundle"]
+    A5 -->|Pass / max retries| OUT(["Design Bundle"])
 ```
 
 ## Output Bundle

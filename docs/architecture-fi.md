@@ -38,22 +38,21 @@ Järjestelmä yhdistää kolme orkestrointimallia Google ADK:ssa: **peräkkäise
 
 ```mermaid
 flowchart TD
-    U["Käyttäjän pyyntö (CLI)"] --> G{"Alkutarkistus (Guardrail)\n(gpt-oss-safeguard-20b\n+ turvallisuussäännöt)"}
-    G -- "Vaarallinen / >24V / Lääkintä /\nPrompt Injection" --> R["Hylkäys + perustelu"]
-    G -- "Sallittu pyyntö" --> A1["1. Järjestelmäarkkitehti\n(Vaatimukset, teho- ja väyläsuunnitelma)"]
-    A1 --> A2["2. Komponentti- / BOM-agentti\n(Katalogihaku + budjetti)"]
-    A2 --> H{"Käyttäjän hyväksyntä (HITL)\n(Ohitetaan valitsimella --auto)"}
-    H -- "Muutospyyntö\n(budjetti tai osat)" --> A1
-    H -- "Hyväksytty" --> L
+    U(["Käyttäjän pyyntö"]) --> G{"Alkutarkistus"}
+    G -->|Vaarallinen| R(["Hylkäys"])
+    G -->|Sallittu| A1["1. Järjestelmäarkkitehti"]
+    A1 --> A2["2. Komponentti- / BOM-agentti"]
+    A2 --> H{"Hyväksy speksi ja BOM?"}
+    H -->|Muokkaa| A1
+    H -->|Hyväksy / --auto| A3
 
-    subgraph L["Rajattu toteutus- ja korjaussilmukka (enintään 3 kierrosta)"]
-        direction TD
-        A3["3. Elektroniikka-agentti\n(Pinnien kytkentä + kaavion piirto)"] --> A4["4. Firmware-agentti\n(MicroPython-koodi)"]
-        A4 --> A5["5. Tarkistusagentti (Itsenäinen kriitikko)\n(Sähkö-, teho-, AST- ja pinnitarkistukset)"]
-        A5 -- "HYLÄTTY + virhelista\n(kierros < 3)" --> A3
+    subgraph Loop ["Tarkistussilmukka (enintään 3 kierrosta)"]
+        A3["3. Elektroniikka-agentti"] --> A4["4. Firmware-agentti"]
+        A4 --> A5["5. Tarkistusagentti"]
+        A5 -->|Virheitä| A3
     end
 
-    A5 -- "HYVÄKSYTTY (tai 3 kierrosta täynnä\nvaroitusraportin kanssa)" --> OUT["Lopullinen suunnittelupaketti\n(spec.json, bom.csv, wiring.json,\nwiring_diagram.svg, firmware.py,\nverification_report.md)"]
+    A5 -->|OK / maks. kierrokset| OUT(["Suunnittelupaketti"])
 ```
 
 ### Miksi tämä malli sopii laitteistosuunnitteluun

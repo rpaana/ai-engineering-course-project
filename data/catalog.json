@@ -1,0 +1,63 @@
+{
+  "schema_version": "0.1",
+  "notes": "Starter component catalog for low-voltage (3.3V/5V DC) microcontroller prototypes. Expand and verify entries as needed.",
+  "components": [
+    {
+      "id": "esp32-devkit-v1",
+      "name": "ESP32 DevKit V1 (30-pin)",
+      "category": "mcu",
+      "supply_voltage_v": [5.0],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 240.0,
+      "output_3v3_max_ma": 500.0,
+      "interface": "MCU",
+      "supported_buses": ["I2C", "SPI", "UART", "GPIO", "ADC", "PWM"],
+      "pins": {
+        "power": ["VIN_5V", "3V3", "GND"],
+        "i2c_default": {"sda": "GPIO21", "scl": "GPIO22"},
+        "spi_default": {"mosi": "GPIO23", "miso": "GPIO19", "sck": "GPIO18", "cs": "GPIO5"},
+        "gpio": ["GPIO4", "GPIO13", "GPIO14", "GPIO16", "GPIO17", "GPIO25", "GPIO26", "GPIO27", "GPIO32", "GPIO33"]
+      },
+      "price_eur": 8.50,
+      "micropython_hint": "from machine import Pin, I2C, PWM, ADC; default I2C(0, scl=Pin(22), sda=Pin(21))"
+    },
+    {
+      "id": "bme280-i2c",
+      "name": "BME280 Temperature/Humidity/Pressure Breakout",
+      "category": "sensor",
+      "supply_voltage_v": [3.3],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 1.0,
+      "interface": "I2C",
+      "i2c_addresses": ["0x76", "0x77"],
+      "pins": ["VCC", "GND", "SCL", "SDA"],
+      "price_eur": 4.50,
+      "micropython_hint": "Use machine.I2C(0, scl=Pin(...), sda=Pin(...)); default addr 0x76"
+    },
+    {
+      "id": "ssd1306-oled-128x64",
+      "name": "SSD1306 0.96-inch OLED Display (128x64, I2C)",
+      "category": "display",
+      "supply_voltage_v": [3.3, 5.0],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 20.0,
+      "interface": "I2C",
+      "i2c_addresses": ["0x3C", "0x3D"],
+      "pins": ["VCC", "GND", "SCL", "SDA"],
+      "price_eur": 5.00,
+      "micropython_hint": "import ssd1306; oled = ssd1306.SSD1306_I2C(128, 64, i2c, addr=0x3C)"
+    },
+    {
+      "id": "active-buzzer-3v3",
+      "name": "Active Piezo Buzzer Module (3.3V)",
+      "category": "actuator",
+      "supply_voltage_v": [3.3],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 15.0,
+      "interface": "GPIO",
+      "pins": ["VCC", "GND", "SIG"],
+      "price_eur": 1.50,
+      "micropython_hint": "buzzer = Pin(..., Pin.OUT); buzzer.value(1) to sound"
+    }
+  ]
+}

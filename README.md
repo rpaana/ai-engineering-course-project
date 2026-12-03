@@ -37,6 +37,7 @@ Each run writes a self-contained folder (`outputs/<run-id>/`) with five artifact
 
 - [System Architecture & Plan (English)](docs/architecture.md)
 - [Järjestelmäarkkitehtuuri ja suunnitelma (Suomi)](docs/architecture-fi.md)
+- [Live Store API Evaluation Plan](docs/live-store-test-plan.md)
 - [Starter Component Catalog](data/catalog.json)
 
 ## Prerequisites & Setup
@@ -61,7 +62,8 @@ uv run python -m <package> "..." --auto
 ├── README.md
 ├── docs/
 │   ├── architecture.md
-│   └── architecture-fi.md
+│   ├── architecture-fi.md
+│   └── live-store-test-plan.md
 ├── data/
 │   └── catalog.json
 ├── src/<package>/           # Planned: CLI, config, schemas, guardrail, tools, agents

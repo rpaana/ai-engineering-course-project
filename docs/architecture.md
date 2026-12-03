@@ -124,7 +124,7 @@ All hardware specs live in `data/catalog.json` so the system never depends on ex
 
 - **Endpoint:** `https://api.lehmus-ai.oulu.fi/v1/responses` (requires University of Oulu network or VPN).
 - **API Key:** Loaded from local `.env` as `LEHMUS_A4_API_KEY` (see `.env.example`; never committed).
-- **Models:** `gpt-oss-safeguard-20b` for the input guardrail, and one of `Gemma4 31B`, `Qwen3.6-35B-A3B`, or `GPT OSS 120B` for the five agents (selected after an initial smoke test for JSON and tool-calling reliability).
+- **Models:** `gpt-oss-safeguard-20b` for the input guardrail, and one of `Gemma4 31B`, `Qwen3.6-35B-A3B`, or `Qwen3.8-27B` for the five agents (selected after an initial smoke test for JSON and tool-calling reliability).
 
 ## 5. Safety Checks and Test Scenarios
 

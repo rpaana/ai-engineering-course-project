@@ -124,7 +124,7 @@ Kaikki laitteistotiedot pidetään `data/catalog.json`-tiedostossa, jotta järje
 
 - **Osoite:** `https://api.lehmus-ai.oulu.fi/v1/responses` (vaatii Oulun yliopiston verkon tai VPN:n).
 - **API-avain:** Ladataan paikallisesta `.env`-tiedostosta nimellä `LEHMUS_A4_API_KEY` (ks. `.env.example`, ei koskaan gittiin).
-- **Mallit:** `gpt-oss-safeguard-20b` alkutarkistukseen ja yksi malleista `Gemma4 31B`, `Qwen3.6-35B-A3B` tai `GPT OSS 120B` viidelle agentille (testataan nopeasti alussa, mikä toimii luotettavimmin JSON- ja työkalukutsuissa).
+- **Mallit:** `gpt-oss-safeguard-20b` alkutarkistukseen ja yksi malleista `Gemma4 31B`, `Qwen3.6-35B-A3B` tai `Qwen3.8-27B` viidelle agentille (testataan nopeasti alussa, mikä toimii luotettavimmin JSON- ja työkalukutsuissa).
 
 ## 5. Turvallisuussäännöt ja testitapaukset
 

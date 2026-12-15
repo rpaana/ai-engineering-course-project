@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-The baseline design in [architecture.md](architecture.md) selects hardware components from a local file (`data/catalog.json`). Before locking in that boundary, this plan defines a structured test to evaluate whether the Component / BOM Agent can search live electronics distributor APIs directly instead of (or alongside) a local catalog.
+The baseline design in [architecture.md](architecture.md) and [docs/architecture/00-decisions.md](architecture/00-decisions.md) (`ADR-02`) uses a local file (`data/catalog.json`) as the deterministic runtime backbone for Phases 1 through 4. This plan defines the structured, time-boxed evaluation (scheduled for **Phase 5** after the core 5-agent local pipeline passes end-to-end) to test whether the Component / BOM Agent can enrich or source components via live electronics distributor APIs alongside `data/catalog.json`.
 
 Specifically, the evaluation tests two separate questions:
 
@@ -60,13 +60,13 @@ To compare stores fairly against `data/catalog.json`, every store adapter tested
 }
 ```
 
-Fields that a store API does not provide must remain `null` rather than being inferred or filled in by guesswork during Phases 1 through 3. Tracking which fields stay `null` is a core measurement of this experiment.
+Fields that a store API does not provide must remain `null` rather than being inferred or filled in by guesswork during Stages 1 through 3. Tracking which fields stay `null` is a core measurement of this experiment.
 
 ---
 
-## 4. Test Phases
+## 4. Test Stages
 
-### Phase 1: Credentials and API Smoke Test
+### Stage 1: Credentials and API Smoke Test
 
 **Goal:** Confirm that both Tier 1 APIs can be queried reliably from Python (`httpx`) using local credentials without hitting unexpected auth or network blockers.
 
@@ -84,7 +84,7 @@ Fields that a store API does not provide must remain `null` rather than being in
 
 ---
 
-### Phase 2: Standardized Benchmark Query Suite
+### Stage 2: Standardized Benchmark Query Suite
 
 **Goal:** Measure search precision and noise across the exact component types required by the prototype scenarios in [architecture.md](architecture.md).
 
@@ -108,11 +108,11 @@ Run the following 8 queries against Mouser and DigiKey (retrieving the top 10 re
 
 ---
 
-### Phase 3: Field Coverage Audit (Sourcing vs. Engineering Data)
+### Stage 3: Field Coverage Audit (Sourcing vs. Engineering Data)
 
 **Goal:** Measure how much of the pipeline's required data structure comes directly from the store API vs. remaining `null`.
 
-For each usable part found in Phase 2, inspect the raw JSON payload (keyword search response and, for DigiKey, the product details endpoint) and score field presence (`present`, `buried in description text`, or `missing`):
+For each usable part found in Stage 2, inspect the raw JSON payload (keyword search response and, for DigiKey, the product details endpoint) and score field presence (`present`, `buried in description text`, or `missing`):
 
 1. **Sourcing fields (needed for `bom.csv`):**
    - MPN and distributor SKU
@@ -128,11 +128,11 @@ For each usable part found in Phase 2, inspect the raw JSON payload (keyword sea
    - Exact pin names (`VCC`, `GND`, `SCL`, `SDA`, etc.)
    - Default/alternate I2C addresses
 
-**Key question answered by Phase 3:** Even when a store returns the right breakout board, can deterministic ERC checks run on API data alone, or do pinouts and current limits still require either datasheet extraction or a local verified pinout table?
+**Key question answered by Stage 3:** Even when a store returns the right breakout board, can deterministic ERC checks run on API data alone, or do pinouts and current limits still require either datasheet extraction or a local verified pinout table?
 
 ---
 
-### Phase 4: Agent Tool-Calling Trial (Lehmus AI)
+### Stage 4: Agent Tool-Calling Trial (Lehmus AI)
 
 **Goal:** Test how well the Component / BOM Agent (running on the selected Lehmus AI model) uses a live store tool in practice, including query refinement and failure handling.
 
@@ -164,7 +164,7 @@ Run 3 prompt trials from [architecture.md](architecture.md) (BOM stage only):
 
 ## 5. Decision Criteria (Go / Hybrid / No-Go)
 
-After Phases 1 through 4, select one of three architectures for the main implementation:
+After Stages 1 through 4, select one of three architectures for the main implementation:
 
 ### Option A: Live-Only BOM Sourcing
 Adopt live store search as the sole BOM source **only if** all of the following hold:
@@ -196,11 +196,13 @@ Fill in the tables below while executing the tests so the findings can be reused
 
 ### 6.1 Store Smoke Test Summary
 
+> **Initial Stage 1 Attempt Notes (Prior to Spec Freeze):** An initial onboarding attempt against Tier 1 distributors encountered external portal blockers: Mouser's developer portal crashed repeatedly while trying to generate an API key, and DigiKey developer account creation stalled across a 1-hour attempt. Per [ADR-02](architecture/00-decisions.md), the team is building the deterministic `data/catalog.json` pipeline first and scheduled a strictly time-boxed (1 to 2 hour) Roadmap Phase 5 retry spike (including Tier 2 TME / Farnell if needed) to settle Option B (Hybrid) vs. Option C (Local Catalog Primary).
+
 | Store | Auth Setup Time | Avg Latency (ms) | Native EUR Pricing | Rate Limit Hit? | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Mouser Search API | | | | | |
-| DigiKey API v4 | | | | | |
-| *(Optional)* TME / Farnell | | | | | |
+| Mouser Search API | Blocked in initial try | - | - | - | Portal crashed repeatedly while requesting API key; scheduled for Phase 5 retry |
+| DigiKey API v4 | >1h stalled in initial try | - | - | - | Account creation did not complete within 1h attempt; scheduled for Phase 5 retry |
+| *(Optional)* TME / Farnell | | | | | Candidate fallback if Tier 1 stays blocked in Phase 5 |
 
 ### 6.2 Benchmark Query Results
 

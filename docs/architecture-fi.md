@@ -1,10 +1,10 @@
-# Järjestelmäarkkitehtuuri ja toteutussuunnitelma
+# Järjestelmäarkkitehtuuri ja toteutussuunnitelma (HW Architect)
 
 ## 1. Yleiskuvaus
 
-Tämä projekti on komentorivityökalu, jossa viisi tekoälyagenttia (Google ADK + Lehmus AI) muuntaa lyhyen kuvauksen elektroniikkaprototyypistä tarkistetuksi suunnittelupaketiksi pienjännitteiselle (3.3V / 5V) mikrokontrollerilaitteelle.
+**HW Architect** (`hw_architect`) on komentorivityökalu, jossa viisi tekoälyagenttia (Google ADK + Lehmus AI) muuntaa lyhyen kuvauksen elektroniikkaprototyypistä tarkistetuksi suunnittelupaketiksi pienjännitteiselle (3.3V / 5V DC) mikrokontrollerilaitteelle.
 
-Sen sijaan, että yksi kielimalli yrittäisi generoida kaiken kerralla, työ jaetaan erillisiin suunnitteluvaiheisiin, joita valvotaan tavallisilla Python-tarkistuksilla. Kaikki osat valitaan paikallisesta `data/catalog.json`-tiedostosta, jolloin agentit käyttävät oikeita pinnilistoja, jännitteitä, virtoja ja hintoja eivätkä arvaa niitä ulkomuistista.
+Sen sijaan, että yksi kielimalli yrittäisi generoida kaiken kerralla, työ jaetaan erillisiin suunnitteluvaiheisiin, joita valvotaan deterministisillä Python-tarkistuksilla ja oikealla EDA-viennillä. Osat valitaan ensisijaisesti paikallisesta [`data/catalog.json`](../data/catalog.json) -tiedostosta, jolloin agentit käyttävät tarkistettuja pinnilistoja, jännitteitä, virtoja ja hintoja eivätkä arvaa niitä ulkomuistista (sekä aikarajattu Phase 5 -verkkokauppa-API-kokeilu dokumentoituna tiedostossa [live-store-test-plan.md](live-store-test-plan.md)).
 
 ### Konkreettinen esimerkki
 
@@ -12,30 +12,30 @@ Jos käyttäjä syöttää komentoriviltä:
 
 *"Suunnittele USB-virralla toimiva sisäilman lämpötila- ja kosteusmittari, jossa on OLED-näyttö ja summerihälytys, jos kosteus ylittää 70 %. Pidä komponenttien kokonaishinta alle 35 eurossa."*
 
-Työkalu luo yhden kansion (`outputs/<run-id>/`), jossa on viisi tiedostoa:
+Työkalu luo yhden kansion (`outputs/<run-id>/`), joka sisältää täyden suunnittelupaketin:
 
-1. `spec.json` (sekä luettava `architecture.md`): jäsennellyt vaatimukset, virtalähde, budjettikatto ja tarvittavat väylät (I2C, GPIO jne.).
-2. `bom.csv`: komponenttilista pelkästään `data/catalog.json`-tiedoston osista (esim. ESP32 DevKit, BME280-anturi, SSD1306-OLED, aktiivisummeri) yksikkö- ja kokonaishintoineen.
-3. `wiring.json` ja `wiring_diagram.svg`: pinnikohtaiset kytkennät ja automaattisesti piirretty kytkentäkaavio.
+1. `spec.json` ja `architecture.md`: jäsennellyt vaatimukset, virtalähde, budjettikatto ja tarvittavat väylät (I2C, GPIO jne.).
+2. `bom.json` ja `bom.csv`: komponenttilista `data/catalog.json`-tiedoston osista (esim. ESP32 DevKit tai Raspberry Pi Pico, BME280-anturi, SSD1306-OLED, aktiivisummeri) yksikkö- ja kokonaishintoineen.
+3. `wiring.json`, `wiring.kicad_sch` ja `wiring_diagram.svg`: pinnikohtaiset kytkennät, suoraan KiCadissa avattava ja muokattava `.kicad_sch`-kaavio sekä nopea SVG-esikatselukuva.
 4. `firmware.py`: MicroPython-aloituskoodi täsmälleen kytketyille GPIO-pinneille ja I2C-osoitteille.
-5. `verification_report.md`: yhteenveto kaikista automaattisista sähkö-, budjetti- ja kooditarkistuksista (sekä mahdollisista varoituksista).
+5. `verification_result.json` ja `verification_report.md`: yhteenveto kaksitasoisista sähkö-, KiCad-, budjetti- ja kooditarkistuksista sekä mahdollisista varoituksista.
 
 ## 2. Rajaus (Mukana ja rajattu pois)
 
-Kun rajaus pidetään kapeana, työ ei jää jumiin hankaliin datalehtiin, piirilevyfysiikkaan tai hajoaviin verkkokauppa-API:ihin.
+Kun rajaus pidetään kapeana, työ ei jää jumiin hankaliin datalehtiin, piirilevyfysiikkaan tai epävakaisiin ulkoisiin API-rajapintoihin.
 
 ### Mukana
 - 3.3V- ja 5V-tasajänniteprototyypit USB-virralla tai tavallisella reguloidulla virtalähteellä.
-- Noin 15-25 tuttua breakout-moduulia tiedostossa `data/catalog.json` (mikrokontrollerit, anturit, näytöt, ledit/summerit, releet, perus-virtakomponentit).
+- Kaksi 3.3V MicroPython-mikrokontrolleria (`esp32-devkit-v1` ja `raspberry-pi-pico`) sekä noin 15-20 tarkistettua breakout-moduulia tiedostossa `data/catalog.json` (anturit, näytöt, ledit/summerit, releet, tasonmuunnin, perus-virtakomponentit).
 - Moduulien peruskytkennät: käyttöjännite/GND, I2C, SPI, UART, GPIO, ADC ja PWM.
 - MicroPython-aloituskoodi (`firmware.py`), jonka syntaksi tarkistetaan suoraan Pythonin omalla `ast.parse()`-funktiolla (ei tarvita C/C++-kääntäjää).
-- Automaattisesti piirretty SVG-kytkentäkaavio (`schemdraw` tai Graphviz).
+- Itsenäinen KiCad-kytkentäkaavio (`wiring.kicad_sch`) sekä Pythonilla piirretty `wiring_diagram.svg`-esikatselu, jotka tarkistetaan deterministisellä Python ERC:llä ja automaattisesti tunnistetulla `kicad-cli sch erc` -komennolla (jos KiCad on asennettuna).
 
 ### Jätetään pois
 - Kaikki yli 24V / verkkovirtakytkennät, suuritehoiset moottoriohjaukset, suojaamattomat Li-ion-laturit sekä lääkintä- ja turvakriittiset laitteet (estetään heti alussa).
-- Verkkokauppojen kaavinta, tilaus-API:t, PCB-Gerber-tiedostot, RF-/antennisuunnittelu ja SPICE-analogiasimulointi.
+- Pelkkään verkkokauppa-API:in nojaava ajo (arvioidaan erikseen aikarajatussa Phase 5 -hybridikokeilussa), PCB-Gerber-reititys, RF-/antennisuunnittelu ja SPICE-analogiasimulointi.
 - Generoidun firmwaren ajaminen tai flashaaminen oikealle laitteelle.
-- 3D-kotelot (vain bonusidea, jos kaikki muu valmistuu ajoissa).
+- 3D-kotelot (rajattu tämän sprintin ulkopuolelle).
 
 ## 3. Miten putki toimii
 
@@ -64,7 +64,7 @@ flowchart TD
 2. **Järjestelmäarkkitehti:** Muuntaa pyynnön `spec.json`-tiedostoksi (virtalähde, budjetti, tarvittavat väylät ja haluttu toiminta).
 3. **Komponentti- / BOM-agentti:** Hakee sopivat osat `data/catalog.json`-tiedostosta Python-työkaluilla, laskee hinnan ja huippuvirran ja kirjoittaa `bom.json`- ja `bom.csv`-tiedostot.
 4. **Käyttäjän hyväksyntä (HITL):** Komentorivi näyttää speksin, valitut osat ja kokonaishinnan ja kysyy, ovatko ne OK ennen kytkentöjen ja koodin tekemistä. Jos käyttäjä pyytää muutoksia (esim. "vaihda OLED ledeihin, jotta hinta jää alle 20 €"), palataan vaiheeseen 2. Valitsin `--auto` ohittaa pysäytyksen nopeita testiajoja varten.
-5. **Elektroniikka-agentti:** Hakee valittujen osien pinnilistat, määrittää tarkat MCU-pinnit ja I2C-osoitteet, kirjoittaa `wiring.json`-tiedoston ja piirtää `wiring_diagram.svg`-kaavion.
+5. **Elektroniikka-agentti:** Hakee valittujen osien pinnilistat, määrittää tarkat MCU-pinnit ja I2C-osoitteet, kirjoittaa `wiring.json`-tiedoston, vie itsenäisen `wiring.kicad_sch`-kaavion ja piirtää `wiring_diagram.svg`-esikatselun.
 6. **Firmware-agentti:** Lukee `spec.json`-, `bom.json`- ja `wiring.json`-tiedostot ja kirjoittaa `firmware.py`-koodin täsmälleen kytketyille pinneille ja osoitteille, tarkistaen syntaksin `ast.parse()`-funktiolla.
 7. **Tarkistusagentti:** Ajaa deterministiset Python-tarkistukset kaikille tiedostoille (jänniteyhteensopivuus, virtabudjetti, pinni-/I2C-ristiriidat sekä se, käyttääkö `firmware.py` samoja pinnejä kuin `wiring.json`). Jos virheitä löytyy, se kirjaa konkreettisen virhelistan ja käynnistää vaiheet 5 ja 6 uudelleen (enintään 3 yritystä, jotta ajo ei jää ikuiseen silmukkaan).
 
@@ -72,17 +72,17 @@ flowchart TD
 
 Jokainen vaihe riippuu edellisestä: pinnejä ei voi kytkeä ennen komponenttien valintaa, eikä koodiin voi laittaa oikeita pinnejä ennen kytkentöjä. Kiinteä Google ADK:n `SequentialAgent` yhdistettynä rajattuun `LoopAgent`-korjaussilmukkaan (vaiheet 5-7) tekee ajosta ennustettavan ja helpon debugata.
 
-Agentit välittävät toisilleen Pydanticilla tarkistettua JSON-dataa jaetun ADK-istuntotilan (`spec`, `bom`, `wiring`, `firmware`, `verification`) kautta vapaan tekstin sijaan, joten pinninumerot ja jännitteet eivät katoa matkalla. Kun tarkistus on omana viimeisenä agenttinaan ja perustuu Python-sääntöihin, suunnitteluagentit eivät voi sivuuttaa virheitä.
+Agentit välittävät toisilleen Pydanticilla tarkistettua JSON-dataa jaetun ADK-istuntotilan (`spec`, `bom`, `wiring`, `firmware_code`, `verification_result`) kautta vapaan tekstin sijaan, joten pinninumerot ja jännitteet eivät katoa matkalla. Kun tarkistus on omana viimeisenä agenttinaan ja perustuu Python-sääntöihin, suunnitteluagentit eivät voi sivuuttaa virheitä.
 
 ### Yhteenveto agenteista
 
 | Agentti | Lukee | Tuottaa | Python-työkalut |
 | :--- | :--- | :--- | :--- |
-| **1. Järjestelmäarkkitehti** | Käyttäjän pyyntö (+ mahdolliset muutosohjeet) | `spec.json` | `validate_spec_schema()` |
+| **1. Järjestelmäarkkitehti** | Käyttäjän pyyntö (+ mahdolliset muutosohjeet) | `spec.json` | Pydantic `SpecModel` -tarkistus |
 | **2. Komponentti / BOM** | `spec.json`, `data/catalog.json` | `bom.json`, `bom.csv` | `search_catalog()`, `get_component_details()`, `calculate_bom_totals()` |
-| **3. Elektroniikka / Kytkentä** | `spec.json`, `bom.json` (+ virhelista uusintakierroksella) | `wiring.json`, `wiring_diagram.svg` | `get_component_pinouts()`, `render_wiring_diagram()` |
-| **4. Firmware** | `spec.json`, `bom.json`, `wiring.json` (+ virhelista uusintakierroksella) | `firmware.py` | `save_firmware_draft()`, `check_python_syntax()` |
-| **5. Tarkistus** | Kaikki yllä olevat tiedostot | `verification_report.md` (`PASS` tai `FAIL`-lista) | `run_electrical_checks()`, `check_power_and_budget()`, `verify_firmware_pins()`, `write_verification_report()` |
+| **3. Elektroniikka / Kytkentä** | `spec.json`, `bom.json` (+ virhelista uusintakierroksella) | `wiring.json`, `wiring.kicad_sch`, `wiring_diagram.svg` | `get_component_pinouts()`, `add_support_component_to_bom()` (uusintakierroksilla), `export_kicad_schematic()`, `render_wiring_diagram()` |
+| **4. Firmware** | `spec.json`, `bom.json`, `wiring.json` (+ virhelista uusintakierroksella) | `firmware.py` | `check_python_syntax()` |
+| **5. Tarkistus** | Kaikki yllä olevat tiedostot | `verification_result.json`, `verification_report.md` (`PASS` tai `FAIL`-lista) | `run_electrical_checks()`, `verify_firmware_pins()` |
 
 ## 4. Komponenttikatalogi, Python-työkalut ja Lehmus AI
 
@@ -106,19 +106,15 @@ Kaikki laitteistotiedot pidetään `data/catalog.json`-tiedostossa, jotta järje
 }
 ```
 
-### 7 Python-työkalua
+### Deterministiset Python-työkalut
 
-1. `search_catalog(category, interface, max_price_eur, logic_voltage_v)`: suodattaa `data/catalog.json`-tiedostoa.
-2. `calculate_bom_totals(component_ids)`: varmistaa ID:iden olemassaolon, laskee kokonaishinnan (€) ja huippuvirran (mA).
+1. `search_catalog(category, interface, max_price_eur, logic_voltage_v)` ja `get_component_details(component_id)`: suodattavat ja lukevat `data/catalog.json`-tiedostoa.
+2. `calculate_bom_totals(component_ids, budget_eur)` ja `add_support_component_to_bom(component_id)`: varmistavat uniikkien ID:iden olemassaolon (`quantity = 1`), laskevat kokonaishinnan (€) ja huippuvirran (mA) sekä tukevat rajattuja tukikomponenttilisäyksiä korjauskierroksella.
 3. `get_component_pinouts(component_ids)`: palauttaa osien pinnit, tuetut väylät ja jänniterajat.
-4. `render_wiring_diagram(wiring_json, output_path)`: piirtää `wiring_diagram.svg`-kaavion `wiring.json`-tiedostosta.
+4. `export_kicad_schematic(wiring_data, bom_data, output_path)` ja `render_wiring_diagram(wiring_data, bom_data, output_path)`: muodostavat itsenäisen `wiring.kicad_sch`-kaavion (sekä tarkistavat sen rakenteen) ja piirtävät `wiring_diagram.svg`-esikatselun.
 5. `check_python_syntax(code_str)`: ajaa `ast.parse()`-tarkistuksen `firmware.py`-koodille suorittamatta sitä.
-6. `run_electrical_checks(bom_json, wiring_json)`: tarkistaa:
-   - Logiikkajännitteet (huomauttaa, jos 5V-lähtö menee suoraan 3.3V-pinniin ilman tasonmuunninta).
-   - Virtabudjetin (kokonaishuippuvirta pysyy virtalähteen/regulaattorin rajoissa turvamarginaalilla).
-   - Pinni- ja väyläristiriidat (samaa GPIO-pinniä ei käytetä kahdesti; samassa I2C-väylässä jokaisella laitteella oma osoite).
-   - Peruskytkennät (jokaisella BOM-osalla on VCC, GND ja tarvittavat signaalipinnit kytkettynä).
-7. `verify_firmware_pins(wiring_json, firmware_code)`: etsii `Pin(...)`- ja I2C-osoiteviittaukset `firmware.py`-koodista ja varmistaa, että ne täsmäävät `wiring.json`-kytkentöihin.
+6. `run_electrical_checks(spec_data, bom_data, wiring_data, kicad_sch_path)`: ajaa kaksitasoisen ERC-tarkistuksen (Python ERC: logiikkajännitteet, 20 % marginaalilla laskettu virtabudjetti, GPIO-/I2C-ristiriidat, peruskytkennät, strapping-pin-varoitukset ja budjettitarkistus, sekä automaattisesti tunnistettu `kicad-cli sch erc`, jos KiCad on asennettuna).
+7. `verify_firmware_pins(wiring_data, code_str)`: etsii `Pin(...)`-, `ADC(...)`- ja I2C-osoiteviittaukset `firmware.py`-koodista ja varmistaa, että ne täsmäävät `wiring.json`-kytkentöihin.
 
 ### Lehmus AI -asetukset
 
@@ -151,18 +147,26 @@ Kaikki laitteistotiedot pidetään `data/catalog.json`-tiedostossa, jotta järje
 ├── README.md                   # Yleiskuvaus ja CLI-ohjeet
 ├── docs/
 │   ├── architecture.md
-│   └── architecture-fi.md
+│   ├── architecture-fi.md
+│   ├── live-store-test-plan.md
+│   └── architecture/           # Lukitut päätökset, skeemat, tiekartta ja tehtävälistat
 ├── data/
-│   └── catalog.json            # Kuratoitu 15-25 pienjännitemoduulin katalogi
-├── src/<package>/
+│   └── catalog.json            # Kuratoitu 15-20 pienjännitemoduulin katalogi
+├── src/hw_architect/
 │   ├── __init__.py
-│   ├── cli.py                  # Käynnistys: uv run python -m <package> "prompt" [--auto]
+│   ├── __main__.py
+│   ├── cli.py                  # Käynnistys: uv run python -m hw_architect "prompt" [--auto]
 │   ├── config.py               # Lehmus AI /v1/responses -asetukset ja .env-lataus
+│   ├── llm.py                  # ADK BaseLlm -sovitin Lehmus /v1/responses -rajapinnalle
 │   ├── schemas.py              # Pydantic-mallit (Spec, BOM, Wiring, VerificationResult)
-│   ├── guardrail.py            # Alkutarkistus (gpt-oss-safeguard-20b + säännöt)
+│   ├── guardrail.py            # Alkutarkistus (säännöt + gpt-oss-safeguard-20b)
+│   ├── output_writer.py        # Kirjoittaa 10 tiedoston suunnittelupaketin
 │   ├── tools/
 │   │   ├── catalog_tools.py    # Katalogihaku sekä BOM-hinta- ja virtalaskenta
-│   │   ├── wiring_tools.py     # Pinnilistat, ERC-tarkistukset ja SVG-kaavion piirto
+│   │   ├── store_client.py     # Valinnainen Phase 5 -hybridikauppasovitin
+│   │   ├── wiring_tools.py     # Pinnilistat
+│   │   ├── kicad_export.py     # Itsenäinen .kicad_sch- ja SVG-kaavion vienti
+│   │   ├── erc_tools.py        # Kaksitasoinen ERC (Python ERC + valinnainen kicad-cli)
 │   │   └── firmware_tools.py   # Staattinen ast.parse()-tarkistus ja pinnivertailu
 │   └── agents/
 │       ├── pipeline.py         # ADK SequentialAgent, LoopAgent ja HITL-portti
@@ -172,20 +176,19 @@ Kaikki laitteistotiedot pidetään `data/catalog.json`-tiedostossa, jotta järje
 │       ├── firmware.py         # Firmware-agentti
 │       └── verifier.py         # Tarkistusagentti
 ├── tests/
-│   └── test_tools.py           # Yksikkötestit katalogi-, ERC- ja AST-työkaluille
+│   ├── fixtures/               # Jäsenen 2 JSON-testisyötteet ERC-tarkistuksille
+│   └── test_*.py               # Yksikkötestit skeemoille, katalogille, ERC:lle, KiCadille ja AST:lle
 └── examples/                   # Tallennetut esimerkkiajot
 ```
 
-## 7. Työnjako ja 5 päätöstä ennen koodausta
+## 7. Lukitut päätökset ja yksityiskohtaiset määrittelyt
 
-### Ehdotettu työnjako
-- **AI- ja koodipuoli:** Google ADK -putki (`SequentialAgent`, `LoopAgent`, HITL-kysely), Lehmus `/v1/responses`- ja guardrail-integraatio, Pydantic-skeemat, CLI, SVG-piirto ja yksikkötestit.
-- **Elektroniikkapuoli:** `data/catalog.json`-tiedoston täydentäminen ja tarkistus (jännitteet, virrat, pinnilistat, I2C-osoitteet, realistiset hinnat), tarkkojen ERC-sääntöjen määrittely `run_electrical_checks()`-funktioon sekä esimerkkikytkentöjen ja MicroPython-koodien teknisen järkevyyden tarkistus.
-- **Yhdessä:** 6 testitapauksen ajaminen, viimeistely ja loppuraportin kirjoittaminen.
+Kaikki keskeiset suunnittelupäätökset (projektin nimi, paikallinen katalogi + aikarajattu Phase 5 -verkkokauppakokeilu, ESP32 + Raspberry Pi Pico, MicroPython-tarkistukset, itsenäinen KiCad `.kicad_sch` + kaksitasoinen ERC sekä työnjako) on lukittu kansion `docs/architecture/` alle:
 
-### 5 päätöstä lukittavaksi ennen koodaamista
-1. **Mikrokontrollerit ja katalogi:** Tuetaanko sekä ESP32:ta että Raspberry Pi Picoa (3.3V) + 15-20 breakout-moduulia, vai mennäänkö pelkällä ESP32:lla?
-2. **Firmwaren kieli:** Pidetäänkö MicroPython (`.py`, helppo tarkistaa `ast.parse()`-funktiolla), vai vaihdetaanko Arduino C++:aan (`.ino`)?
-3. **Kytkentäkaavion työkalu:** Käytetäänkö Pythonilla piirrettyä SVG-kaaviota (`schemdraw` tai Graphviz), vai tehdäänkö `SKiDL`- / KiCad-netlist-työkalu?
-4. **Lisätarkistukset (ERC):** Tuleeko 3.3V/5V-jänniteyhteensopivuuden, virtabudjetin, GPIO-ristiriitojen ja I2C-osoitetörmäysten lisäksi mieleen 1-2 kevyttä sähkötarkistusta?
-5. **Projektin nimi:** Valitaan yhdessä nimi projektille ja Python-paketille (`src/<package>/`).
+- [Arkkitehtuuripäätökset (ADR)](architecture/00-decisions.md)
+- [Jaetut sopimukset ja skeemat](architecture/01-shared-contracts-and-schemas.md)
+- [Tekoälyputki ja komentorivityökalu (Jäsen 1)](architecture/02-agent-pipeline-and-cli.md)
+- [Katalogi, ERC, KiCad-vienti ja staattiset työkalut](architecture/03-catalog-erc-and-tools.md)
+- [Toteutustiekartta](architecture/04-implementation-roadmap.md)
+- [Jäsenen 1 tehtävät: AI-putki ja ohjelmisto](architecture/05-member-1-tasks-ai-software.md)
+- [Jäsenen 2 tehtävät: Elektroniikka ja tarkistus (FI)](architecture/06-member-2-tasks-electronics-fi.md) ([EN](architecture/06-member-2-tasks-electronics.md))

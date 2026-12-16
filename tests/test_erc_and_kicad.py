@@ -1065,6 +1065,41 @@ def test_kicad_pwr_flag_handles_passive_gnd_and_rejects_conflicting_pin_nets(
     assert any("conflicting net names" in err for err in conflict["errors"])
 
 
+def test_erc_compound_unfixable_budget_plus_wiring_error_is_non_retryable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cat = _write_test_catalog(tmp_path)
+    spec = {**_baseline_spec(), "budget_eur": 5.0}
+    wiring = _baseline_wiring()
+    # Drop bme280 GND connection so ERR_UNCONNECTED_PIN co-occurs with ERR_BUDGET_EXCEEDED.
+    wiring["connections"] = [c for c in wiring["connections"] if c["id"] != "C02"]
+    res = run_electrical_checks(spec, _baseline_bom(), wiring, catalog_path=cat)
+    codes = _error_codes(res)
+    assert "ERR_BUDGET_EXCEEDED" in codes
+    assert "ERR_UNCONNECTED_PIN" in codes
+    assert res["data"]["retryable"] is False
+
+    # Null violations list in kicad-cli JSON report must not raise TypeError.
+    fake_sch = tmp_path / "null_viols.kicad_sch"
+    fake_sch.write_text("(kicad_sch)\n", encoding="utf-8")
+
+    def _null_viols_run(cmd: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        out_path = Path(cmd[cmd.index("--output") + 1])
+        out_path.write_text(json.dumps({"sheets": [{"violations": None}]}), encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(erc_tools.subprocess, "run", _null_viols_run)
+    res_null = run_electrical_checks(
+        _baseline_spec(),
+        _baseline_bom(),
+        _baseline_wiring(),
+        str(fake_sch),
+        kicad_cli_path="fake-kicad-cli",
+        catalog_path=cat,
+    )
+    assert res_null["data"]["kicad_cli_status"] == "passed"
+
+
 def test_any_committed_member2_fixtures_pass_erc_assertions() -> None:
     """Automatically validate any Member 2 JSON fixtures present under tests/fixtures/."""
     fixtures_dir = REPO_ROOT / "tests" / "fixtures"

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
         env_file=DEFAULT_ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
+        allow_inf_nan=False,
     )
 
     lehmus_a4_api_key: SecretStr | None = Field(

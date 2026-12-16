@@ -130,7 +130,7 @@ def search_catalog(
 
             if iface_filter is not None:
                 entry_iface = str(entry.get("interface", "")).upper()
-                supported_buses = [str(b).upper() for b in entry.get("supported_buses", [])]
+                supported_buses = [str(b).upper() for b in (entry.get("supported_buses") or [])]
                 if entry_iface != iface_filter and iface_filter not in supported_buses:
                     continue
 
@@ -148,7 +148,7 @@ def search_catalog(
                     if entry_cat == "level_shifter":
                         rails = [
                             float(v)
-                            for v in entry.get("supply_voltage_v", [])
+                            for v in (entry.get("supply_voltage_v") or [])
                             if _is_finite_number(v)
                         ]
                         if target_logic not in rails:
@@ -163,12 +163,12 @@ def search_catalog(
                 "name": entry["name"],
                 "category": entry["category"],
                 "interface": entry.get("interface"),
-                "supply_voltage_v": entry.get("supply_voltage_v", []),
+                "supply_voltage_v": entry.get("supply_voltage_v") or [],
                 "logic_voltage_v": entry.get("logic_voltage_v"),
                 "max_current_ma": entry.get("max_current_ma"),
                 "price_eur": entry.get("price_eur"),
-                "i2c_addresses": entry.get("i2c_addresses", []),
-                "micropython_hint": entry.get("micropython_hint", ""),
+                "i2c_addresses": entry.get("i2c_addresses") or [],
+                "micropython_hint": entry.get("micropython_hint") or "",
             }
             if "output_3v3_max_ma" in entry:
                 summary["output_3v3_max_ma"] = entry["output_3v3_max_ma"]

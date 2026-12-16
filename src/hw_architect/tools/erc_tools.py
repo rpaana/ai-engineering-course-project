@@ -176,8 +176,11 @@ def _run_kicad_cli_erc(
     for sheet in sheets:
         if not isinstance(sheet, dict):
             continue
-        for viol in sheet.get("violations", []):
-            if viol.get("excluded"):
+        violations = sheet.get("violations")
+        if not isinstance(violations, list):
+            continue
+        for viol in violations:
+            if not isinstance(viol, dict) or viol.get("excluded"):
                 continue
             sev = str(viol.get("severity", "warning")).lower()
             desc = str(viol.get("description") or viol.get("type") or "KiCad ERC violation")
@@ -443,7 +446,7 @@ def run_electrical_checks(
             seen_power_pairs.add(pair_key)
 
             dst_entry = catalog[dst_id]
-            allowed_v = [float(v) for v in dst_entry.get("supply_voltage_v", [])]
+            allowed_v = [float(v) for v in (dst_entry.get("supply_voltage_v") or [])]
             if allowed_v and rail_v not in allowed_v:
                 checks.append(
                     _finding(
@@ -662,7 +665,7 @@ def run_electrical_checks(
         entry = catalog.get(assignment.component_id)
         if entry is None:
             continue
-        allowed_addrs = {_normalize_hex(a) for a in entry.get("i2c_addresses", [])}
+        allowed_addrs = {_normalize_hex(a) for a in (entry.get("i2c_addresses") or [])}
         if str(entry.get("interface", "")).upper() != "I2C" or not allowed_addrs:
             checks.append(
                 _finding(
@@ -754,12 +757,12 @@ def run_electrical_checks(
     # 6. MCU Strapping-Pin and Pin-Capability Warnings (ADC and PWM).
     if mcu_entry is not None:
         mcu_pins_dict = mcu_entry.get("pins") if isinstance(mcu_entry.get("pins"), dict) else {}
-        strapping = set(mcu_pins_dict.get("strapping_pins", []))
+        strapping = set(mcu_pins_dict.get("strapping_pins") or [])
         if not strapping and wiring.mcu_id == "esp32-devkit-v1":
             strapping = set(_DEFAULT_ESP32_STRAPPING)
 
-        adc_pins = set(mcu_pins_dict.get("adc", []))
-        pwm_pins = set(mcu_pins_dict.get("pwm", []))
+        adc_pins = set(mcu_pins_dict.get("adc") or [])
+        pwm_pins = set(mcu_pins_dict.get("pwm") or [])
         for pin_name, usages in sorted(mcu_pin_signals.items()):
             if pin_name in strapping:
                 checks.append(
@@ -821,11 +824,8 @@ def run_electrical_checks(
         retryable = False
     else:
         error_codes = {c["code"] for c in error_checks}
-        only_unfixable = error_codes.issubset(_NON_RETRYABLE_CODES) or (
-            unfixable_current_overload
-            and error_codes.issubset(_NON_RETRYABLE_CODES | {"ERR_CURRENT_BUDGET_EXCEEDED"})
-        )
-        retryable = not only_unfixable
+        has_unfixable = bool(error_codes & _NON_RETRYABLE_CODES) or unfixable_current_overload
+        retryable = not has_unfixable
 
     return {
         "ok": True,

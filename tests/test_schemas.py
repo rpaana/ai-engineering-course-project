@@ -195,7 +195,9 @@ def test_guardrail_result_model() -> None:
         ("supply_voltage_v", 12.0),
         ("budget_eur", -10.0),
         ("budget_eur", 0.0),
+        ("budget_eur", float("inf")),
         ("max_supply_current_ma", 0.0),
+        ("max_supply_current_ma", float("inf")),
         ("required_interfaces", []),
         ("required_interfaces", ["CAN"]),
         ("functional_requirements", []),
@@ -268,3 +270,11 @@ def test_settings_defaults_and_env_override(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setenv("LEHMUS_A4_API_KEY", "test-secret-token")
     settings_with_key = Settings(_env_file=None)
     assert settings_with_key.require_api_key() == "test-secret-token"
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, http_timeout_seconds=float("inf"))
+
+    bom_inf = _sample_bom_payload()
+    bom_inf["items"][0]["unit_price_eur"] = float("inf")
+    with pytest.raises(ValidationError):
+        BomModel.model_validate(bom_inf)

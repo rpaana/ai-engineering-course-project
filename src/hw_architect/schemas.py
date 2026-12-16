@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 InterfaceType = Literal["I2C", "SPI", "UART", "GPIO", "ADC", "PWM"]
 CatalogCategory = Literal[
@@ -70,6 +70,8 @@ class GuardrailResultModel(BaseModel):
 class SpecModel(BaseModel):
     """Contract 2 (`spec.json`): structured requirements produced by Agent 1."""
 
+    model_config = ConfigDict(allow_inf_nan=False)
+
     project_title: str = Field(min_length=1)
     summary: str = Field(min_length=1)
     power_source: str = Field(min_length=1)
@@ -85,6 +87,8 @@ class SpecModel(BaseModel):
 
 class BomItemModel(BaseModel):
     """Single physical component line item in Contract 3 (`bom.json`)."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
 
     component_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
@@ -104,6 +108,8 @@ class BomItemModel(BaseModel):
 
 class BomModel(BaseModel):
     """Contract 3 (`bom.json`): deterministic bill of materials from Agent 2."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
 
     selected_mcu_id: str = Field(min_length=1)
     sourcing_mode: SourcingMode = "catalog"

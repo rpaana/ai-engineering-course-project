@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1",
-  "notes": "Starter component catalog for low-voltage (3.3V/5V DC) microcontroller prototypes. Expand and verify entries as needed.",
+  "notes": "Low-voltage (3.3V/5V DC) microcontroller prototypes. Prices and unverified electrical ratings are preliminary engineering estimates, not guaranteed maxima. Catalog extension: Added 12 discrete support components (resistors, capacitors, Schottky diode, NPN and NMOS) for flexible designs. Existing schema preserved. Values and ratings are in names and usage hints. Discrete components' supply/logic/current fields are compatibility placeholders, not physical ratings; zero current does not mean zero circuit current. BOM currently permits one instance per ID. ERC does not yet support resistor-divider calculations, passive network analysis, transistor biasing, inrush or dissipation checks. Agents must not assume these circuits are electrically verified; do not automatically select discrete components for verified designs until deterministic support exists. Coordinate further support between Member 1 and Member 2 before changing shared schemas or ERC. External load current is not included in relay/MOSFET estimates. Generic module variants, regulator limits, pull-ups, physical I2C address settings and buzzer polarity/input current require verification. DFR0457 is high-side despite retained legacy ID. SSD1306 restricted to 3.3 V pending module verification.",
   "components": [
     {
       "id": "esp32-devkit-v1",
@@ -126,42 +126,981 @@
       }
     },
     {
+      "id": "raspberry-pi-pico",
+      "name": "Raspberry Pi Pico (RP2040)",
+      "category": "mcu",
+      "supply_voltage_v": [
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 100,
+      "output_3v3_max_ma": 300,
+      "interface": "MCU",
+      "supported_buses": [
+        "I2C",
+        "SPI",
+        "UART",
+        "GPIO",
+        "ADC",
+        "PWM"
+      ],
+      "pins": {
+        "power": [
+          "VBUS",
+          "VSYS",
+          "3V3",
+          "GND"
+        ],
+        "i2c_default": {
+          "sda": "GP4",
+          "scl": "GP5"
+        },
+        "spi_default": {
+          "mosi": "GP19",
+          "miso": "GP16",
+          "sck": "GP18",
+          "cs": "GP17"
+        },
+        "gpio": [
+          "GP0",
+          "GP1",
+          "GP2",
+          "GP3",
+          "GP4",
+          "GP5",
+          "GP6",
+          "GP7",
+          "GP8",
+          "GP9",
+          "GP10",
+          "GP11",
+          "GP12",
+          "GP13",
+          "GP14",
+          "GP15",
+          "GP16",
+          "GP17",
+          "GP18",
+          "GP19",
+          "GP20",
+          "GP21",
+          "GP22",
+          "GP26",
+          "GP27",
+          "GP28"
+        ],
+        "adc": [
+          "GP26",
+          "GP27",
+          "GP28"
+        ],
+        "pwm": [
+          "GP0",
+          "GP1",
+          "GP2",
+          "GP3",
+          "GP4",
+          "GP5",
+          "GP6",
+          "GP7",
+          "GP8",
+          "GP9",
+          "GP10",
+          "GP11",
+          "GP12",
+          "GP13",
+          "GP14",
+          "GP15",
+          "GP16",
+          "GP17",
+          "GP18",
+          "GP19",
+          "GP20",
+          "GP21",
+          "GP22",
+          "GP26",
+          "GP27",
+          "GP28"
+        ],
+        "strapping_pins": []
+      },
+      "pin_directions": {
+        "VBUS": "power_out",
+        "VSYS": "power_in",
+        "3V3": "power_out",
+        "GND": "power_in",
+        "GP0": "bidirectional",
+        "GP1": "bidirectional",
+        "GP2": "bidirectional",
+        "GP3": "bidirectional",
+        "GP4": "bidirectional",
+        "GP5": "bidirectional",
+        "GP6": "bidirectional",
+        "GP7": "bidirectional",
+        "GP8": "bidirectional",
+        "GP9": "bidirectional",
+        "GP10": "bidirectional",
+        "GP11": "bidirectional",
+        "GP12": "bidirectional",
+        "GP13": "bidirectional",
+        "GP14": "bidirectional",
+        "GP15": "bidirectional",
+        "GP16": "bidirectional",
+        "GP17": "bidirectional",
+        "GP18": "bidirectional",
+        "GP19": "bidirectional",
+        "GP20": "bidirectional",
+        "GP21": "bidirectional",
+        "GP22": "bidirectional",
+        "GP26": "bidirectional",
+        "GP27": "bidirectional",
+        "GP28": "bidirectional"
+      },
+      "price_eur": 4.5,
+      "micropython_hint": "from machine import Pin, I2C, SPI, PWM, ADC; default I2C(0, scl=Pin(5), sda=Pin(4))"
+    },
+    {
       "id": "bme280-i2c",
       "name": "BME280 Temperature/Humidity/Pressure Breakout",
       "category": "sensor",
-      "supply_voltage_v": [3.3],
+      "supply_voltage_v": [
+        3.3
+      ],
       "logic_voltage_v": 3.3,
-      "max_current_ma": 1.0,
+      "max_current_ma": 1,
       "interface": "I2C",
-      "i2c_addresses": ["0x76", "0x77"],
-      "pins": ["VCC", "GND", "SCL", "SDA"],
-      "price_eur": 4.50,
-      "micropython_hint": "Use machine.I2C(0, scl=Pin(...), sda=Pin(...)); default addr 0x76"
+      "i2c_addresses": [
+        "0x76",
+        "0x77"
+      ],
+      "pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "required_pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "GND": "power_in",
+        "SCL": "input",
+        "SDA": "bidirectional"
+      },
+      "price_eur": 4.5,
+      "micropython_hint": "Use machine.I2C and a BME280 driver; default address 0x76, verify with i2c.scan()"
+    },
+    {
+      "id": "bmp280-i2c",
+      "name": "BMP280 Temperature/Pressure Breakout",
+      "category": "sensor",
+      "supply_voltage_v": [
+        3.3
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 1.5,
+      "interface": "I2C",
+      "i2c_addresses": [
+        "0x76",
+        "0x77"
+      ],
+      "pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "required_pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "GND": "power_in",
+        "SCL": "input",
+        "SDA": "bidirectional"
+      },
+      "price_eur": 3,
+      "micropython_hint": "Use machine.I2C and a BMP280 driver; verify address with i2c.scan()"
+    },
+    {
+      "id": "dht22-gpio",
+      "name": "DHT22 Temperature/Humidity Module",
+      "category": "sensor",
+      "supply_voltage_v": [
+        3.3
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 2.5,
+      "interface": "GPIO",
+      "pins": [
+        "VCC",
+        "DATA",
+        "GND"
+      ],
+      "required_pins": [
+        "VCC",
+        "DATA",
+        "GND"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "DATA": "bidirectional",
+        "GND": "power_in"
+      },
+      "price_eur": 3.5,
+      "micropython_hint": "Use dht.DHT22(Pin(...)); wait at least 2 seconds between measurements; module pull-up assumed"
+    },
+    {
+      "id": "sht31-i2c",
+      "name": "SHT31 Temperature/Humidity Breakout",
+      "category": "sensor",
+      "supply_voltage_v": [
+        3.3
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 2,
+      "interface": "I2C",
+      "i2c_addresses": [
+        "0x44",
+        "0x45"
+      ],
+      "pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "required_pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "GND": "power_in",
+        "SCL": "bidirectional",
+        "SDA": "bidirectional"
+      },
+      "price_eur": 5,
+      "micropython_hint": "Use machine.I2C and SHT31 driver; verify address; keep heater disabled"
+    },
+    {
+      "id": "bh1750-light-i2c",
+      "name": "BH1750 Ambient Light Sensor Module",
+      "category": "sensor",
+      "supply_voltage_v": [
+        3.3
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 1,
+      "interface": "I2C",
+      "i2c_addresses": [
+        "0x23",
+        "0x5C"
+      ],
+      "pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA",
+        "ADDR"
+      ],
+      "required_pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "GND": "power_in",
+        "SCL": "input",
+        "SDA": "bidirectional",
+        "ADDR": "input"
+      },
+      "price_eur": 3,
+      "micropython_hint": "Use BH1750 I2C driver; verify physical ADDR configuration and address with i2c.scan()"
+    },
+    {
+      "id": "capacitive-soil-moisture-v12",
+      "name": "Capacitive Soil Moisture Sensor V1.2",
+      "category": "sensor",
+      "supply_voltage_v": [
+        3.3
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 10,
+      "interface": "ADC",
+      "pins": [
+        "VCC",
+        "GND",
+        "AOUT"
+      ],
+      "required_pins": [
+        "VCC",
+        "GND",
+        "AOUT"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "GND": "power_in",
+        "AOUT": "output"
+      },
+      "price_eur": 4,
+      "micropython_hint": "Use machine.ADC; configure range for 0-3.0 V and calibrate dry/wet readings; SEN0193 reference, module equivalence unverified"
+    },
+    {
+      "id": "hc-sr04-ultrasonic-5v",
+      "name": "HC-SR04 Ultrasonic Distance Sensor",
+      "category": "sensor",
+      "supply_voltage_v": [
+        5
+      ],
+      "logic_voltage_v": 5,
+      "max_current_ma": 20,
+      "interface": "GPIO",
+      "pins": [
+        "VCC",
+        "TRIG",
+        "ECHO",
+        "GND"
+      ],
+      "required_pins": [
+        "VCC",
+        "TRIG",
+        "ECHO",
+        "GND"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "TRIG": "input",
+        "ECHO": "output",
+        "GND": "power_in"
+      },
+      "price_eur": 3,
+      "micropython_hint": "Use machine.Pin and machine.time_pulse_us; 10 us trigger; distance_cm = echo_us / 58; use suitable level shifting; wait at least 60 ms"
+    },
+    {
+      "id": "pir-hc-sr501",
+      "name": "HC-SR501 PIR Motion Sensor",
+      "category": "sensor",
+      "supply_voltage_v": [
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 65,
+      "interface": "GPIO",
+      "pins": [
+        "VCC",
+        "OUT",
+        "GND"
+      ],
+      "required_pins": [
+        "VCC",
+        "OUT",
+        "GND"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "OUT": "output",
+        "GND": "power_in"
+      },
+      "price_eur": 3,
+      "micropython_hint": "Use machine.Pin input; allow 60 seconds initialization; HIGH indicates motion"
     },
     {
       "id": "ssd1306-oled-128x64",
       "name": "SSD1306 0.96-inch OLED Display (128x64, I2C)",
       "category": "display",
-      "supply_voltage_v": [3.3, 5.0],
+      "supply_voltage_v": [
+        3.3
+      ],
       "logic_voltage_v": 3.3,
-      "max_current_ma": 20.0,
+      "max_current_ma": 20,
       "interface": "I2C",
-      "i2c_addresses": ["0x3C", "0x3D"],
-      "pins": ["VCC", "GND", "SCL", "SDA"],
-      "price_eur": 5.00,
-      "micropython_hint": "import ssd1306; oled = ssd1306.SSD1306_I2C(128, 64, i2c, addr=0x3C)"
+      "i2c_addresses": [
+        "0x3C",
+        "0x3D"
+      ],
+      "pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "required_pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "GND": "power_in",
+        "SCL": "input",
+        "SDA": "bidirectional"
+      },
+      "price_eur": 5,
+      "micropython_hint": "import ssd1306; oled = ssd1306.SSD1306_I2C(128, 64, i2c, addr=0x3C); verify address; 3.3 V supply only"
+    },
+    {
+      "id": "status-led-pack-3v3",
+      "name": "3.3V Status LED Pack (Red, Yellow, Green)",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 20,
+      "interface": "GPIO",
+      "pins": [
+        "RED",
+        "YELLOW",
+        "GREEN",
+        "GND"
+      ],
+      "required_pins": [
+        "RED",
+        "YELLOW",
+        "GREEN",
+        "GND"
+      ],
+      "pin_directions": {
+        "RED": "passive",
+        "YELLOW": "passive",
+        "GREEN": "passive",
+        "GND": "passive"
+      },
+      "price_eur": 1.5,
+      "micropython_hint": "Three GPIO outputs initially LOW; each LED includes a 330 ohm series resistor; HIGH turns LED on"
+    },
+    {
+      "id": "lcd1602-i2c-5v",
+      "name": "LCD1602 16x2 Display with I2C Backpack",
+      "category": "display",
+      "supply_voltage_v": [
+        5
+      ],
+      "logic_voltage_v": 5,
+      "max_current_ma": 50,
+      "interface": "I2C",
+      "i2c_addresses": [
+        "0x27",
+        "0x3F"
+      ],
+      "pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "required_pins": [
+        "VCC",
+        "GND",
+        "SCL",
+        "SDA"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "GND": "power_in",
+        "SCL": "input",
+        "SDA": "bidirectional"
+      },
+      "price_eur": 6,
+      "micropython_hint": "Use I2C at 100 kHz and PCF8574 LCD driver; verify address and module variant; use bidirectional I2C level shifter"
     },
     {
       "id": "active-buzzer-3v3",
-      "name": "Active Piezo Buzzer Module (3.3V)",
+      "name": "ADIY A149686 Active Buzzer Module",
       "category": "actuator",
-      "supply_voltage_v": [3.3],
+      "supply_voltage_v": [
+        3.3
+      ],
       "logic_voltage_v": 3.3,
-      "max_current_ma": 15.0,
+      "max_current_ma": 30,
       "interface": "GPIO",
-      "pins": ["VCC", "GND", "SIG"],
-      "price_eur": 1.50,
-      "micropython_hint": "buzzer = Pin(..., Pin.OUT); buzzer.value(1) to sound"
+      "pins": [
+        "GND",
+        "SIG",
+        "VCC"
+      ],
+      "required_pins": [
+        "GND",
+        "SIG",
+        "VCC"
+      ],
+      "pin_directions": {
+        "GND": "power_in",
+        "SIG": "input",
+        "VCC": "power_in"
+      },
+      "price_eur": 1.5,
+      "micropython_hint": "Use machine.Pin output; integrated 8550 driver; SIG is physical I/O; verify active HIGH/LOW and input current before connecting MCU or setting initial state"
+    },
+    {
+      "id": "relay-module-5v-1ch",
+      "name": "5V Single Channel Relay Module",
+      "category": "actuator",
+      "supply_voltage_v": [
+        5
+      ],
+      "logic_voltage_v": 5,
+      "max_current_ma": 100,
+      "interface": "GPIO",
+      "pins": [
+        "VCC",
+        "GND",
+        "IN",
+        "COM",
+        "NO",
+        "NC"
+      ],
+      "required_pins": [
+        "VCC",
+        "GND",
+        "IN"
+      ],
+      "pin_directions": {
+        "VCC": "power_in",
+        "GND": "power_in",
+        "IN": "input",
+        "COM": "passive",
+        "NO": "passive",
+        "NC": "passive"
+      },
+      "price_eur": 3,
+      "micropython_hint": "Active LOW assumed; verify actual polarity and suitable level shifting before connecting load; initialize HIGH only if active LOW confirmed; low-voltage DC only; load current separate"
+    },
+    {
+      "id": "mosfet-switch-3v3-lowside",
+      "name": "DFRobot DFR0457 MOSFET High-Side Switch",
+      "category": "actuator",
+      "supply_voltage_v": [
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 10,
+      "interface": "GPIO",
+      "pins": [
+        "SIG",
+        "VCC",
+        "GND",
+        "VIN",
+        "GND_LOAD",
+        "VOUT"
+      ],
+      "required_pins": [
+        "SIG",
+        "GND",
+        "VIN",
+        "GND_LOAD"
+      ],
+      "pin_directions": {
+        "SIG": "input",
+        "VCC": "passive",
+        "GND": "power_in",
+        "VIN": "power_in",
+        "GND_LOAD": "power_in",
+        "VOUT": "power_out"
+      },
+      "price_eur": 5,
+      "micropython_hint": "Active HIGH; initial LOW; VIN to 5 V; leave control VCC disconnected; load between VOUT and GND_LOAD; account for load current separately; flyback protection for inductive loads"
+    },
+    {
+      "id": "bss138-i2c-level-shifter-4ch",
+      "name": "BSS138 4-Channel Bidirectional Logic Level Shifter",
+      "category": "level_shifter",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": null,
+      "max_current_ma": 5,
+      "interface": "LEVEL_SHIFT",
+      "pins": [
+        "LV",
+        "HV",
+        "GND",
+        "LV1",
+        "HV1",
+        "LV2",
+        "HV2",
+        "LV3",
+        "HV3",
+        "LV4",
+        "HV4"
+      ],
+      "required_pins": [
+        "LV",
+        "HV",
+        "GND"
+      ],
+      "pin_directions": {
+        "LV": "power_in",
+        "HV": "power_in",
+        "GND": "power_in",
+        "LV1": "bidirectional",
+        "HV1": "bidirectional",
+        "LV2": "bidirectional",
+        "HV2": "bidirectional",
+        "LV3": "bidirectional",
+        "HV3": "bidirectional",
+        "LV4": "bidirectional",
+        "HV4": "bidirectional"
+      },
+      "price_eur": 2,
+      "micropython_hint": "No driver; LV 3.3 V, HV 5 V, common ground; use matching channel pairs; 10 kOhm pull-ups assumed"
+    },
+    {
+      "id": "usb-5v-power-rail",
+      "name": "USB-C 5V Power Rail Breakout",
+      "category": "power",
+      "supply_voltage_v": [
+        5
+      ],
+      "logic_voltage_v": null,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "VOUT_5V",
+        "GND"
+      ],
+      "required_pins": [
+        "VOUT_5V",
+        "GND"
+      ],
+      "pin_directions": {
+        "VOUT_5V": "power_out",
+        "GND": "power_out"
+      },
+      "price_eur": 2,
+      "micropython_hint": "No driver; VOUT_5V aliases VBUS; use suitable USB source; project budget 500 mA"
+    },
+    {
+      "id": "resistor-220r",
+      "name": "220 Ohm Resistor, 0.25W, 1%",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "required_pins": [
+        "1",
+        "2"
+      ],
+      "pin_directions": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "price_eur": 0.05,
+      "micropython_hint": "No driver; calculate actual current, voltage and dissipation; ratings are provisional selection targets; manual review required"
+    },
+    {
+      "id": "resistor-330r",
+      "name": "330 Ohm Resistor, 0.25W, 1%",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "required_pins": [
+        "1",
+        "2"
+      ],
+      "pin_directions": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "price_eur": 0.05,
+      "micropython_hint": "No driver; calculate actual current, voltage and dissipation; ratings are provisional selection targets; manual review required"
+    },
+    {
+      "id": "resistor-1k",
+      "name": "1 kOhm Resistor, 0.25W, 1%",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "required_pins": [
+        "1",
+        "2"
+      ],
+      "pin_directions": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "price_eur": 0.05,
+      "micropython_hint": "No driver; calculate actual current, voltage and dissipation; ratings are provisional selection targets; manual review required"
+    },
+    {
+      "id": "resistor-2k",
+      "name": "2 kOhm Resistor, 0.25W, 1%",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "required_pins": [
+        "1",
+        "2"
+      ],
+      "pin_directions": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "price_eur": 0.05,
+      "micropython_hint": "No driver; calculate actual current, voltage and dissipation; ratings are provisional selection targets; manual review required"
+    },
+    {
+      "id": "resistor-4k7",
+      "name": "4.7 kOhm Resistor, 0.25W, 1%",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "required_pins": [
+        "1",
+        "2"
+      ],
+      "pin_directions": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "price_eur": 0.05,
+      "micropython_hint": "No driver; calculate actual current, voltage and dissipation; ratings are provisional selection targets; manual review required"
+    },
+    {
+      "id": "resistor-10k",
+      "name": "10 kOhm Resistor, 0.25W, 1%",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "required_pins": [
+        "1",
+        "2"
+      ],
+      "pin_directions": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "price_eur": 0.05,
+      "micropython_hint": "No driver; calculate actual current, voltage and dissipation; ratings are provisional selection targets; manual review required"
+    },
+    {
+      "id": "capacitor-100nf",
+      "name": "100 nF Capacitor, 16V minimum, ceramic",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "1",
+        "2"
+      ],
+      "required_pins": [
+        "1",
+        "2"
+      ],
+      "pin_directions": {
+        "1": "passive",
+        "2": "passive"
+      },
+      "price_eur": 0.1,
+      "micropython_hint": "No driver; verify voltage rating, capacitance and inrush; manual review required"
+    },
+    {
+      "id": "capacitor-10uf",
+      "name": "10 uF Capacitor, 16V minimum, polarized",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "+",
+        "-"
+      ],
+      "required_pins": [
+        "+",
+        "-"
+      ],
+      "pin_directions": {
+        "+": "passive",
+        "-": "passive"
+      },
+      "price_eur": 0.15,
+      "micropython_hint": "No driver; verify voltage rating, capacitance and inrush; observe polarity; manual review required"
+    },
+    {
+      "id": "capacitor-100uf",
+      "name": "100 uF Capacitor, 16V minimum, polarized",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "+",
+        "-"
+      ],
+      "required_pins": [
+        "+",
+        "-"
+      ],
+      "pin_directions": {
+        "+": "passive",
+        "-": "passive"
+      },
+      "price_eur": 0.3,
+      "micropython_hint": "No driver; verify voltage rating, capacitance and inrush; observe polarity; manual review required"
+    },
+    {
+      "id": "diode-1n5819",
+      "name": "1N5819 Schottky Diode",
+      "category": "passive",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "POWER",
+      "pins": [
+        "A",
+        "K"
+      ],
+      "required_pins": [
+        "A",
+        "K"
+      ],
+      "pin_directions": {
+        "A": "passive",
+        "K": "passive"
+      },
+      "price_eur": 0.15,
+      "micropython_hint": "No driver; verify polarity, current and reverse voltage; flyback use requires manual review"
+    },
+    {
+      "id": "transistor-2n2222a",
+      "name": "2N2222A NPN Transistor",
+      "category": "actuator",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "GPIO",
+      "pins": [
+        "B",
+        "C",
+        "E"
+      ],
+      "required_pins": [
+        "B",
+        "C",
+        "E"
+      ],
+      "pin_directions": {
+        "B": "input",
+        "C": "passive",
+        "E": "passive"
+      },
+      "price_eur": 0.2,
+      "micropython_hint": "Manual review required; calculate base resistor, GPIO current, load current and dissipation; verify package pinout"
+    },
+    {
+      "id": "mosfet-ao3400a",
+      "name": "AO3400A N-Channel MOSFET",
+      "category": "actuator",
+      "supply_voltage_v": [
+        3.3,
+        5
+      ],
+      "logic_voltage_v": 3.3,
+      "max_current_ma": 0,
+      "interface": "GPIO",
+      "pins": [
+        "G",
+        "D",
+        "S"
+      ],
+      "required_pins": [
+        "G",
+        "D",
+        "S"
+      ],
+      "pin_directions": {
+        "G": "input",
+        "D": "passive",
+        "S": "passive"
+      },
+      "price_eur": 0.25,
+      "micropython_hint": "Manual review required; verify RDS(on) at actual gate voltage, gate pull-down, load current and dissipation"
     }
   ]
 }

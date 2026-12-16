@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
+
+from pydantic import ValidationError
 
 from hw_architect.config import DEFAULT_CATALOG_PATH
 from hw_architect.schemas import BomItemModel, BomModel
@@ -21,27 +24,58 @@ def _fail(errors: list[str], data: Any = None) -> dict[str, Any]:
     return {"ok": False, "data": data, "errors": errors}
 
 
+def _is_finite_number(value: Any) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
+
+
 def load_catalog(catalog_path: Path | None = None) -> list[dict[str, Any]]:
     """Load the component list from `data/catalog.json` (or an override path)."""
     path = Path(catalog_path) if catalog_path is not None else DEFAULT_CATALOG_PATH
     raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"Catalog file '{path}' must contain a top-level JSON object.")
     components = raw.get("components")
     if not isinstance(components, list):
         raise ValueError(f"Catalog file '{path}' is missing a valid 'components' list.")
-    return components
+
+    validated: list[dict[str, Any]] = []
+    for idx, entry in enumerate(components):
+        if not isinstance(entry, dict):
+            raise ValueError(f"Catalog entry at index {idx} in '{path}' must be a JSON object.")
+        for key in ("id", "name", "category"):
+            val = entry.get(key)
+            if not isinstance(val, str) or not val.strip():
+                raise ValueError(
+                    f"Catalog entry at index {idx} in '{path}' is missing a valid '{key}'."
+                )
+        validated.append(entry)
+    return validated
 
 
 def load_catalog_index(catalog_path: Path | None = None) -> dict[str, dict[str, Any]]:
     """Return a `{component_id: component_entry}` lookup dictionary."""
-    return {
-        str(entry["id"]): entry
-        for entry in load_catalog(catalog_path)
-        if isinstance(entry, dict) and "id" in entry
-    }
+    index: dict[str, dict[str, Any]] = {}
+    for entry in load_catalog(catalog_path):
+        cid = str(entry["id"])
+        if cid in index:
+            raise ValueError(f"Duplicate component_id '{cid}' found in catalog.")
+        index[cid] = entry
+    return index
 
 
 def _build_catalog_bom_item(entry: dict[str, Any]) -> dict[str, Any]:
-    unit_price = round(float(entry["price_eur"]), 2)
+    raw_price = entry["price_eur"]
+    raw_current = entry["max_current_ma"]
+    if not _is_finite_number(raw_price):
+        raise ValueError(f"Invalid price_eur for component '{entry.get('id')}'.")
+    if not _is_finite_number(raw_current):
+        raise ValueError(f"Invalid max_current_ma for component '{entry.get('id')}'.")
+
+    unit_price = round(float(raw_price), 2)
     item = BomItemModel(
         component_id=str(entry["id"]),
         name=str(entry["name"]),
@@ -49,7 +83,7 @@ def _build_catalog_bom_item(entry: dict[str, Any]) -> dict[str, Any]:
         quantity=1,
         unit_price_eur=unit_price,
         line_price_eur=unit_price,
-        max_current_ma=round(float(entry["max_current_ma"]), 2),
+        max_current_ma=round(float(raw_current), 2),
         source="catalog",
         mpn=None,
         distributor_sku=None,
@@ -70,38 +104,61 @@ def search_catalog(
     catalog_path: Path | None = None,
 ) -> dict[str, Any]:
     """Filter components in `data/catalog.json` by optional criteria."""
+    if max_price_eur is not None and (
+        not _is_finite_number(max_price_eur) or float(max_price_eur) < 0
+    ):
+        return _fail(["max_price_eur must be a finite non-negative number."])
+    if logic_voltage_v is not None and (
+        not _is_finite_number(logic_voltage_v) or float(logic_voltage_v) <= 0
+    ):
+        return _fail(["logic_voltage_v must be a finite number greater than 0."])
+
     try:
         components = load_catalog(catalog_path)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         return _fail([f"Failed to load catalog: {exc}"])
 
-    if max_price_eur is not None and max_price_eur < 0:
-        return _fail(["max_price_eur must be non-negative."])
-
-    cat_filter = category.strip().lower() if category else None
-    iface_filter = interface.strip().upper() if interface else None
+    cat_filter = category.strip().lower() or None if category is not None else None
+    iface_filter = interface.strip().upper() or None if interface is not None else None
 
     matches: list[dict[str, Any]] = []
-    for entry in components:
-        if cat_filter is not None and str(entry.get("category", "")).lower() != cat_filter:
-            continue
-
-        if iface_filter is not None:
-            entry_iface = str(entry.get("interface", "")).upper()
-            supported_buses = [str(b).upper() for b in entry.get("supported_buses", [])]
-            if entry_iface != iface_filter and iface_filter not in supported_buses:
+    try:
+        for entry in components:
+            entry_cat = str(entry["category"]).lower()
+            if cat_filter is not None and entry_cat != cat_filter:
                 continue
 
-        if max_price_eur is not None and float(entry.get("price_eur", 0.0)) > max_price_eur:
-            continue
+            if iface_filter is not None:
+                entry_iface = str(entry.get("interface", "")).upper()
+                supported_buses = [str(b).upper() for b in entry.get("supported_buses", [])]
+                if entry_iface != iface_filter and iface_filter not in supported_buses:
+                    continue
 
-        if logic_voltage_v is not None:
-            entry_logic = entry.get("logic_voltage_v")
-            if entry_logic is None or float(entry_logic) != float(logic_voltage_v):
-                continue
+            if max_price_eur is not None:
+                entry_price = entry.get("price_eur")
+                if not _is_finite_number(entry_price) or float(entry_price) > float(max_price_eur):
+                    continue
 
-        matches.append(
-            {
+            if logic_voltage_v is not None:
+                target_logic = float(logic_voltage_v)
+                entry_logic = entry.get("logic_voltage_v")
+                if entry_logic is None:
+                    # Dual-rail level shifters declare logic_voltage_v=null and list both
+                    # supported voltage rails in supply_voltage_v.
+                    if entry_cat == "level_shifter":
+                        rails = [
+                            float(v)
+                            for v in entry.get("supply_voltage_v", [])
+                            if _is_finite_number(v)
+                        ]
+                        if target_logic not in rails:
+                            continue
+                    else:
+                        continue
+                elif not _is_finite_number(entry_logic) or float(entry_logic) != target_logic:
+                    continue
+
+            summary: dict[str, Any] = {
                 "id": entry["id"],
                 "name": entry["name"],
                 "category": entry["category"],
@@ -111,8 +168,15 @@ def search_catalog(
                 "max_current_ma": entry.get("max_current_ma"),
                 "price_eur": entry.get("price_eur"),
                 "i2c_addresses": entry.get("i2c_addresses", []),
+                "micropython_hint": entry.get("micropython_hint", ""),
             }
-        )
+            if "output_3v3_max_ma" in entry:
+                summary["output_3v3_max_ma"] = entry["output_3v3_max_ma"]
+            if "supported_buses" in entry:
+                summary["supported_buses"] = entry["supported_buses"]
+            matches.append(summary)
+    except (KeyError, TypeError, ValueError) as exc:
+        return _fail([f"Malformed catalog entry: {exc}"])
 
     return _ok({"count": len(matches), "components": matches})
 
@@ -145,8 +209,8 @@ def calculate_bom_totals(
     Enforces `quantity == 1`, unique `component_id` values, and exactly one MCU.
     Populates all nullable live-sourcing fields as `None` (`source="catalog"`).
     """
-    if budget_eur <= 0:
-        return _fail(["budget_eur must be greater than 0."])
+    if not _is_finite_number(budget_eur) or float(budget_eur) <= 0:
+        return _fail(["budget_eur must be a finite number greater than 0."])
     if not component_ids:
         return _fail(["component_ids must contain at least 2 items (1 MCU + >= 1 module)."])
 
@@ -187,11 +251,15 @@ def calculate_bom_totals(
             [f"BOM must contain exactly 1 MCU component, found {len(mcu_entries)}."]
         )
 
-    items = [_build_catalog_bom_item(e) for e in entries]
+    try:
+        items = [_build_catalog_bom_item(e) for e in entries]
+    except (KeyError, TypeError, ValueError, ValidationError) as exc:
+        return _fail([f"Invalid catalog component entry: {exc}"])
+
     total_price = round(sum(item["line_price_eur"] for item in items), 2)
     total_current = round(sum(item["max_current_ma"] for item in items), 2)
-    budget_rounded = round(float(budget_eur), 2)
-    within_budget = total_price <= budget_rounded
+    budget_val = float(budget_eur)
+    within_budget = total_price <= budget_val
 
     return _ok(
         {
@@ -200,7 +268,7 @@ def calculate_bom_totals(
             "items": items,
             "total_price_eur": total_price,
             "total_peak_current_ma": total_current,
-            "budget_eur": budget_rounded,
+            "budget_eur": budget_val,
             "within_budget": within_budget,
         }
     )
@@ -220,8 +288,8 @@ def add_support_component_to_bom(
     Rejects non-support categories, duplicates, budget overruns, and current
     overruns beyond the 80% supply current safety cap.
     """
-    if max_supply_current_ma <= 0:
-        return _fail(["max_supply_current_ma must be greater than 0."])
+    if not _is_finite_number(max_supply_current_ma) or float(max_supply_current_ma) <= 0:
+        return _fail(["max_supply_current_ma must be a finite number greater than 0."])
 
     try:
         bom = BomModel.model_validate(current_bom)
@@ -251,7 +319,11 @@ def add_support_component_to_bom(
     if component_id in existing_ids:
         return _fail([f"Component '{component_id}' is already present in the BOM."])
 
-    new_item = _build_catalog_bom_item(entry)
+    try:
+        new_item = _build_catalog_bom_item(entry)
+    except (KeyError, TypeError, ValueError, ValidationError) as exc:
+        return _fail([f"Invalid catalog component entry: {exc}"])
+
     updated_items = [item.model_dump() for item in bom.items] + [new_item]
     new_total_price = round(sum(item["line_price_eur"] for item in updated_items), 2)
     new_total_current = round(sum(item["max_current_ma"] for item in updated_items), 2)

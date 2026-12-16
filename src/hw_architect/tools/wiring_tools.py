@@ -32,28 +32,32 @@ def get_component_pinouts(
         }
 
     pinouts: dict[str, dict[str, Any]] = {}
-    for cid in dict.fromkeys(component_ids):
-        entry = index[cid]
-        info: dict[str, Any] = {
-            "id": cid,
-            "name": entry["name"],
-            "category": entry["category"],
-            "interface": entry.get("interface"),
-            "supply_voltage_v": entry.get("supply_voltage_v", []),
-            "logic_voltage_v": entry.get("logic_voltage_v"),
-            "pins": entry.get("pins"),
-            "micropython_hint": entry.get("micropython_hint", ""),
-        }
-        if "output_3v3_max_ma" in entry:
-            info["output_3v3_max_ma"] = entry["output_3v3_max_ma"]
-        if "supported_buses" in entry:
-            info["supported_buses"] = entry["supported_buses"]
-        if "required_pins" in entry:
-            info["required_pins"] = entry["required_pins"]
-        if "pin_directions" in entry:
-            info["pin_directions"] = entry["pin_directions"]
-        if "i2c_addresses" in entry:
-            info["i2c_addresses"] = entry["i2c_addresses"]
-        pinouts[cid] = info
+    try:
+        for cid in dict.fromkeys(component_ids):
+            entry = index[cid]
+            info: dict[str, Any] = {
+                "id": cid,
+                "name": entry["name"],
+                "category": entry["category"],
+                "interface": entry.get("interface"),
+                "supply_voltage_v": entry.get("supply_voltage_v", []),
+                "logic_voltage_v": entry.get("logic_voltage_v"),
+                "max_current_ma": entry.get("max_current_ma"),
+                "pins": entry.get("pins"),
+                "micropython_hint": entry.get("micropython_hint", ""),
+            }
+            if "output_3v3_max_ma" in entry:
+                info["output_3v3_max_ma"] = entry["output_3v3_max_ma"]
+            if "supported_buses" in entry:
+                info["supported_buses"] = entry["supported_buses"]
+            if "required_pins" in entry:
+                info["required_pins"] = entry["required_pins"]
+            if "pin_directions" in entry:
+                info["pin_directions"] = entry["pin_directions"]
+            if "i2c_addresses" in entry:
+                info["i2c_addresses"] = entry["i2c_addresses"]
+            pinouts[cid] = info
+    except (KeyError, TypeError, ValueError) as exc:
+        return {"ok": False, "data": None, "errors": [f"Malformed catalog entry: {exc}"]}
 
     return {"ok": True, "data": pinouts, "errors": []}

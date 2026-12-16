@@ -40,6 +40,7 @@ class DeterministicVerifierAgent(BaseAgent):
 
         checks: list[dict[str, Any]] = []
         kicad_cli_status = "skipped_not_installed"
+        erc_passed = False
         erc_retryable = True
 
         if not isinstance(spec, dict) or not isinstance(bom, dict) or not isinstance(wiring, dict):
@@ -64,6 +65,7 @@ class DeterministicVerifierAgent(BaseAgent):
             if erc_res["ok"]:
                 checks.extend(erc_res["data"]["checks"])
                 kicad_cli_status = erc_res["data"]["kicad_cli_status"]
+                erc_passed = bool(erc_res["data"]["passed"])
                 erc_retryable = bool(erc_res["data"]["retryable"])
             else:
                 for err in erc_res["errors"]:
@@ -102,11 +104,12 @@ class DeterministicVerifierAgent(BaseAgent):
                 f"with {len(warning_checks)} warning(s)."
             )
         else:
-            # If ERC already determined only unfixable BOM-level errors exist, do not waste retries.
-            has_fw_errors = any(c["category"] == "firmware" for c in error_checks)
-            retryable = erc_retryable or has_fw_errors
-            if not erc_retryable and not has_fw_errors:
+            # Unfixable BOM-level ERC errors (erc_passed=False and erc_retryable=False)
+            # cannot be resolved inside LoopAgent even if firmware errors also occurred.
+            if not erc_passed and not erc_retryable:
                 retryable = False
+            else:
+                retryable = True
             codes_str = ", ".join(sorted({c["code"] for c in error_checks}))
             summary = (
                 f"Verification failed on iteration {iteration}/{self.max_iterations}: "

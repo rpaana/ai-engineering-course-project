@@ -51,8 +51,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--output-dir",
-        default="outputs",
-        help="Parent directory for generated run bundles (default: outputs).",
+        default=None,
+        help="Parent directory for generated run bundles (default: Settings.default_output_dir).",
     )
     parser.add_argument(
         "--model",
@@ -168,14 +168,25 @@ def run_pipeline(
 
         _print_hitl_summary(state)
         while True:
-            choice = input_fn("\nChoose action: [a]pprove / [r]evise / [q]uit > ").strip().lower()
+            try:
+                raw_choice = input_fn("\nChoose action: [a]pprove / [r]evise / [q]uit > ")
+                choice = raw_choice.strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                print("\nExited cleanly before wiring and firmware generation.")
+                return EXIT_USER_QUIT
             if choice in {"a", "approve"}:
                 break
             if choice in {"q", "quit"}:
                 print("Exited cleanly before wiring and firmware generation.")
                 return EXIT_USER_QUIT
             if choice in {"r", "revise"}:
-                notes = input_fn("Enter revision instructions > ").strip()
+                try:
+                    notes = input_fn("Enter revision instructions > ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    print("\nExited cleanly before wiring and firmware generation.")
+                    return EXIT_USER_QUIT
+                state["previous_spec"] = state.pop("spec", None)
+                state["previous_bom"] = state.pop("bom", None)
                 state["revision_notes"] = notes or "Revise specification and BOM."
                 break
             print("Please enter 'a' (approve), 'r' (revise), or 'q' (quit).")
@@ -185,7 +196,11 @@ def run_pipeline(
 
     # Create confined run directory before LoopAgent starts.
     project_title = str(state["spec"].get("project_title", "hw-design"))
-    run_dir = create_run_dir(out_root, project_title)
+    try:
+        run_dir = create_run_dir(out_root, project_title)
+    except (OSError, ValueError) as exc:
+        print(f"Failed to create output directory under '{out_root}': {exc}", file=sys.stderr)
+        return EXIT_CONFIG_OR_API_ERROR
     state["run_dir"] = str(run_dir)
     state["iteration"] = 0
 
@@ -210,12 +225,16 @@ def run_pipeline(
         return EXIT_CONFIG_OR_API_ERROR
 
     # Write all 10 artifacts cleanly into run_dir.
-    written = write_output_bundle(
-        run_dir,
-        state,
-        allowed_root=out_root,
-        catalog_path=active_settings.catalog_path,
-    )
+    try:
+        written = write_output_bundle(
+            run_dir,
+            state,
+            allowed_root=out_root,
+            catalog_path=active_settings.catalog_path,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"Failed to write output bundle in '{run_dir}': {exc}", file=sys.stderr)
+        return EXIT_CONFIG_OR_API_ERROR
     ver_result = state.get("verification_result") or {}
     passed = bool(ver_result.get("passed"))
 
@@ -243,6 +262,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     return run_pipeline(
         args.prompt,
         auto=bool(args.auto),
-        output_dir=Path(args.output_dir),
+        output_dir=Path(args.output_dir) if args.output_dir else None,
         model_override=args.model,
     )

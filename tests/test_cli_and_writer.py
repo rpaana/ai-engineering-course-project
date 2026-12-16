@@ -20,13 +20,23 @@ from hw_architect.cli import (
     EXIT_OK,
     EXIT_USER_QUIT,
     EXIT_VERIFICATION_FAILED,
+    build_parser,
     run_pipeline,
 )
 from hw_architect.config import DEFAULT_CATALOG_PATH, Settings
 from hw_architect.guardrail import GuardrailServiceError
 from hw_architect.llm import LehmusApiError
-from hw_architect.output_writer import create_run_dir, sanitize_slug
-from hw_architect.schemas import BOM_CSV_COLUMNS, GuardrailResultModel
+from hw_architect.output_writer import (
+    _format_verification_report_md,
+    create_run_dir,
+    sanitize_slug,
+)
+from hw_architect.schemas import (
+    BOM_CSV_COLUMNS,
+    CheckFindingModel,
+    GuardrailResultModel,
+    VerificationResultModel,
+)
 
 EXPECTED_BUNDLE_FILES = {
     "spec.json",
@@ -176,6 +186,7 @@ class ScriptedTestLlm(BaseLlm):
     fail_firmware_once: bool = False
     raise_api_error: bool = False
     architect_calls: int = 0
+    electronics_exports: int = 0
     firmware_calls: int = 0
     call_seq: int = 0
     seen_revision_notes: list[str] = Field(default_factory=list)
@@ -273,9 +284,13 @@ class ScriptedTestLlm(BaseLlm):
             return
 
         if "Agent 3 (Electronics / Wiring Agent)" in sys_instr:
+            if "Do NOT modify the wiring" in sys_instr:
+                yield _done("Wiring unchanged.")
+                return
             if last_tool == "save_wiring_and_export":
                 yield _done("Wiring exported.")
                 return
+            self.electronics_exports += 1
             yield _fc(
                 "save_wiring_and_export",
                 {
@@ -438,6 +453,7 @@ def test_verification_loop_self_corrects_on_iteration_2(tmp_path: Path) -> None:
     )
     assert code == EXIT_OK
     assert llm.firmware_calls == 2
+    assert llm.electronics_exports == 1  # Firmware-only retry leaves valid wiring untouched.
 
     run_dir = next(out_dir.iterdir())
     ver = json.loads((run_dir / "verification_result.json").read_text(encoding="utf-8"))
@@ -474,3 +490,65 @@ def test_create_run_dir_sanitizes_traversal_slugs(tmp_path: Path) -> None:
     run_dir = create_run_dir(tmp_path, "../../etc/passwd", timestamp="20261216_120000")
     assert run_dir.resolve().parent == tmp_path.resolve()
     assert run_dir.name == "20261216_120000_etc-passwd"
+
+
+def test_unfixable_budget_plus_firmware_error_still_escalates_on_iteration_1(
+    tmp_path: Path,
+) -> None:
+    # Simultaneous ERR_BUDGET_EXCEEDED (unfixable) and firmware error must NOT retry.
+    llm = ScriptedTestLlm(budget_eur=12.0, fail_firmware_once=True)
+    out_dir = tmp_path / "outputs"
+    code = run_pipeline(
+        "USB humidity monitor under 12 EUR",
+        auto=True,
+        output_dir=out_dir,
+        settings=_offline_settings(tmp_path),
+        model_factory=lambda _s: llm,
+        guardrail_fn=_safe_guardrail,
+    )
+    assert code == EXIT_VERIFICATION_FAILED
+    assert llm.firmware_calls == 1
+    run_dir = next(out_dir.iterdir())
+    ver = json.loads((run_dir / "verification_result.json").read_text(encoding="utf-8"))
+    assert ver["retryable"] is False
+    assert ver["iteration"] == 1
+
+
+def test_cli_hitl_eof_exits_3_and_parser_preserves_settings_output_dir(tmp_path: Path) -> None:
+    args = build_parser().parse_args(["USB monitor"])
+    assert args.output_dir is None
+
+    def _raise_eof(_prompt: str) -> str:
+        raise EOFError
+
+    code = run_pipeline(
+        "USB humidity monitor",
+        auto=False,
+        output_dir=tmp_path / "outputs",
+        settings=_offline_settings(tmp_path),
+        input_fn=_raise_eof,
+        model_factory=lambda _s: ScriptedTestLlm(),
+        guardrail_fn=_safe_guardrail,
+    )
+    assert code == EXIT_USER_QUIT
+
+
+def test_verification_report_escapes_markdown_table_pipes_and_newlines() -> None:
+    ver = VerificationResultModel(
+        passed=False,
+        retryable=True,
+        iteration=1,
+        kicad_cli_status="skipped_not_installed",
+        checks=[
+            CheckFindingModel(
+                code="ERR_TEST",
+                severity="error",
+                category="erc",
+                message="Line 1 | pipe\nLine 2",
+                component_ids=["esp32-devkit-v1"],
+            )
+        ],
+        summary="Failed.",
+    )
+    md = _format_verification_report_md(ver)
+    assert "Line 1 \\| pipe Line 2" in md

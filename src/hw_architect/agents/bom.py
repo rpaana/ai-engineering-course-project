@@ -70,13 +70,26 @@ def build_bom_agent(model: BaseLlm, *, catalog_path: Path | None = None) -> LlmA
     def _instruction(ctx: ReadonlyContext) -> str:
         spec_json = json.dumps(ctx.state.get("spec", {}), indent=2)
         revision = ctx.state.get("revision_notes")
-        rev_block = f"\nUser Revision Notes:\n{revision}\n" if revision else ""
+        prev_bom = ctx.state.get("previous_bom")
+        rev_block = ""
+        if revision:
+            prev_block = (
+                f"\nPrevious BOM:\n{json.dumps(prev_bom, indent=2)}\n"
+                if isinstance(prev_bom, dict)
+                else ""
+            )
+            rev_block = f"{prev_block}\nUser Revision Notes:\n{revision}\n"
         return (
             "You are Agent 2 (Component / BOM Agent) in HW Architect.\n"
             "Select compatible components from the curated catalog to satisfy the specification.\n"
             "Rules:\n"
             "- Call `search_catalog_tool` (and `get_component_details_tool` if needed) to inspect "
             "available MCUs, sensors, displays, actuators, and support parts.\n"
+            "- Low-cost indicator modules such as `status-led-pack-3v3` are under "
+            "category='passive' (not 'display').\n"
+            "- Do NOT select bare discrete components (resistors, capacitors, diodes, bare "
+            "transistors/MOSFETs, or parts whose micropython_hint says 'Manual review required') "
+            "for verified designs; choose integrated breakout modules instead.\n"
             "- Every selected component must be unique (quantity is fixed at 1) and include "
             "exactly 1 MCU plus at least 1 module.\n"
             "- Respect budget_eur and keep total peak current under 80% of max_supply_current_ma.\n"

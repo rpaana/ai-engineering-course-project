@@ -56,7 +56,16 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
         tool_context: ToolContext,
         i2c_assignments: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Validate `WiringModel`, save to state, and export `.kicad_sch` + `.svg` in `run_dir`."""
+        """Validate `WiringModel`, save to state, and export `.kicad_sch` + `.svg` in `run_dir`.
+
+        Each item in `connections` must be a dict with keys:
+        `id` (e.g. "C01"), `net_name` (uppercase KiCad label, e.g. "VCC_3V3", "GND", "I2C0_SDA"),
+        `from_component`, `from_pin`, `to_component`, `to_pin`,
+        `signal_type` (one of "power", "ground", "i2c", "spi", "uart", "gpio", "adc", "pwm"),
+        and optional `notes`.
+        Each item in `i2c_assignments` must be a dict with keys:
+        `component_id`, `address` (2-digit hex string such as "0x76"), and `bus` (default "I2C0").
+        """
         bom = tool_context.state.get("bom")
         run_dir_raw = tool_context.state.get("run_dir")
         if not isinstance(bom, dict) or not run_dir_raw:
@@ -120,28 +129,48 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
         ver = ctx.state.get("verification_result")
         retry_block = ""
         if isinstance(ver, dict) and not ver.get("passed", True):
-            err_checks = [c for c in ver.get("checks", []) if c.get("severity") == "error"]
-            retry_block = (
-                "\nPREVIOUS VERIFICATION FAILED. Fix ALL electrical/KiCad errors below:\n"
-                f"{json.dumps(err_checks, indent=2)}\n"
-                "If ERR_LOGIC_VOLTAGE_MISMATCH occurred, call `add_support_component_tool` with "
-                "`bss138-i2c-level-shifter-4ch` and route 3.3V signals to LVx and 5V signals to "
-                "HVx.\n"
-            )
+            elec_errors = [
+                c
+                for c in ver.get("checks", [])
+                if c.get("severity") == "error" and c.get("category") != "firmware"
+            ]
+            if elec_errors:
+                retry_block = (
+                    "\nPREVIOUS VERIFICATION FAILED. Fix ALL electrical/KiCad errors below:\n"
+                    f"{json.dumps(elec_errors, indent=2)}\n"
+                    "If ERR_LOGIC_VOLTAGE_MISMATCH occurred, call `add_support_component_tool` "
+                    "with `bss138-i2c-level-shifter-4ch` and route 3.3V signals to LVx and 5V "
+                    "signals to HVx using DISTINCT net_name values on LV and HV sides.\n"
+                )
+            else:
+                retry_block = (
+                    "\nNOTE: Your previous wiring and schematic PASSED all electrical checks "
+                    "(only firmware failed). Do NOT modify the wiring or call "
+                    "`save_wiring_and_export`; reply briefly confirming wiring is unchanged.\n"
+                )
         return (
             "You are Agent 3 (Electronics / Wiring Agent) in HW Architect.\n"
             "Design pin-accurate electrical wiring for every BOM component and export the KiCad "
             "schematic and SVG preview.\n"
             "Rules:\n"
             "- First call `get_bom_pinouts` to inspect exact pin names, supply voltages, logic "
-            "voltages, and allowed I2C addresses.\n"
+            "voltages, required_pins, strapping_pins, and allowed I2C addresses.\n"
             "- Wire power, GND, and all required signal pins for every non-MCU BOM item.\n"
             "- Match rail voltages strictly (`3V3` for 3.3V modules, `VIN_5V`/`VBUS` for 5V).\n"
-            "- Never connect 5.0V logic directly to a 3.3V MCU pin; use a level shifter.\n"
-            "- Avoid ESP32 boot-strapping pins (GPIO0, GPIO2, GPIO12, GPIO15) when other GPIOs "
-            "are free.\n"
+            "- Never connect 5.0V logic directly to a 3.3V MCU pin; use a level shifter, and "
+            "always give the 3.3V side (`LVx`, e.g. `ECHO_3V3`) and 5.0V side (`HVx`, e.g. "
+            "`ECHO_5V`) DIFFERENT `net_name` values so KiCad labels do not short them together.\n"
+            "- Avoid MCU strapping pins listed in `get_bom_pinouts` (e.g. ESP32 GPIO0, GPIO2, "
+            "GPIO5, GPIO12, GPIO15) when other GPIOs are free.\n"
             "- Include every I2C BOM module in `i2c_assignments` with unique hex addresses.\n"
-            "- Call `save_wiring_and_export` with valid `connections` and `i2c_assignments`.\n"
+            "- Call `save_wiring_and_export` with:\n"
+            "  - `supply_rail_v`: 3.3 or 5.0\n"
+            "  - `i2c_assignments`: list of "
+            '`{"component_id": str, "address": "0x..", "bus": "I2C0"}`\n'
+            "  - `connections`: list of "
+            '`{"id": "C01", "net_name": "VCC_3V3", "from_component": str, "from_pin": str, '
+            '"to_component": str, "to_pin": str, '
+            '"signal_type": "power|ground|i2c|spi|uart|gpio|adc|pwm"}`\n'
             f"\nSpecification:\n{spec_json}\n"
             f"\nCurrent BOM:\n{bom_json}\n"
             f"{retry_block}"

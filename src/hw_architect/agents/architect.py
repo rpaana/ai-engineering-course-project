@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from google.adk.agents import LlmAgent
@@ -56,11 +57,18 @@ def build_architect_agent(model: BaseLlm) -> LlmAgent:
     def _instruction(ctx: ReadonlyContext) -> str:
         prompt = str(ctx.state.get("user_prompt", ""))
         revision = ctx.state.get("revision_notes")
-        rev_block = (
-            f"\nLatest HITL User Revision Notes (MUST incorporate):\n{revision}\n"
-            if revision
-            else ""
-        )
+        prev_spec = ctx.state.get("previous_spec")
+        rev_block = ""
+        if revision:
+            prev_block = (
+                f"\nPrevious Specification:\n{json.dumps(prev_spec, indent=2)}\n"
+                if isinstance(prev_spec, dict)
+                else ""
+            )
+            rev_block = (
+                f"{prev_block}"
+                f"\nLatest HITL User Revision Notes (MUST incorporate):\n{revision}\n"
+            )
         return (
             "You are Agent 1 (System Architect) in HW Architect.\n"
             "Convert the user's low-voltage (3.3V/5V DC) electronics prototype request into "

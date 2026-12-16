@@ -75,6 +75,11 @@ def _format_bom_csv(bom: BomModel) -> str:
     return buf.getvalue()
 
 
+def _md_cell(value: Any) -> str:
+    """Escape pipe characters and newlines for safe Markdown table cells."""
+    return str(value).replace("\r\n", " ").replace("\n", " ").replace("|", "\\|").strip()
+
+
 def _format_architecture_md(
     spec: SpecModel | None,
     bom: BomModel | None,
@@ -119,8 +124,9 @@ def _format_architecture_md(
         lines.append("| :--- | :--- | :--- | :---: | :---: | :---: |")
         for item in bom.items:
             lines.append(
-                f"| `{item.component_id}` | {item.name} | {item.category} | "
-                f"{item.quantity} | {item.unit_price_eur:.2f} | {item.max_current_ma:.1f} |"
+                f"| `{_md_cell(item.component_id)}` | {_md_cell(item.name)} | "
+                f"{_md_cell(item.category)} | {item.quantity} | "
+                f"{item.unit_price_eur:.2f} | {item.max_current_ma:.1f} |"
             )
         lines.append("")
 
@@ -138,8 +144,10 @@ def _format_architecture_md(
         lines.append("| :--- | :--- | :--- | :--- | :--- |")
         for c in wiring.connections:
             lines.append(
-                f"| {c.id} | `{c.net_name}` | `{c.from_component}.{c.from_pin}` | "
-                f"`{c.to_component}.{c.to_pin}` | {c.signal_type} |"
+                f"| {_md_cell(c.id)} | `{_md_cell(c.net_name)}` | "
+                f"`{_md_cell(c.from_component)}.{_md_cell(c.from_pin)}` | "
+                f"`{_md_cell(c.to_component)}.{_md_cell(c.to_pin)}` | "
+                f"{_md_cell(c.signal_type)} |"
             )
         lines.append("")
 
@@ -161,9 +169,14 @@ def _format_verification_report_md(ver: VerificationResultModel) -> str:
         lines.append("| Code | Severity | Category | Components | Message |")
         lines.append("| :--- | :--- | :--- | :--- | :--- |")
         for chk in ver.checks:
-            comps = ", ".join(f"`{c}`" for c in chk.component_ids) if chk.component_ids else "-"
+            comps = (
+                ", ".join(f"`{_md_cell(c)}`" for c in chk.component_ids)
+                if chk.component_ids
+                else "-"
+            )
             lines.append(
-                f"| `{chk.code}` | {chk.severity} | {chk.category} | {comps} | {chk.message} |"
+                f"| `{_md_cell(chk.code)}` | {_md_cell(chk.severity)} | "
+                f"{_md_cell(chk.category)} | {comps} | {_md_cell(chk.message)} |"
             )
     else:
         lines.append("No findings reported.")

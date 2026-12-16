@@ -19,6 +19,9 @@ from hw_architect.tools.catalog_tools import CURRENT_SAFETY_MARGIN, load_catalog
 
 _POWER_3V3_PINS: frozenset[str] = frozenset({"3V3", "LV"})
 _POWER_5V_PINS: frozenset[str] = frozenset({"VIN_5V", "VBUS", "5V", "HV", "VOUT_5V"})
+_POWER_RAIL_PIN_NAMES: frozenset[str] = frozenset(
+    {"VCC", "VIN", "VIN_5V", "VBUS", "VSYS", "3V3", "5V", "VOUT_5V", "LV", "HV"}
+)
 _RELAY_LOAD_PINS: frozenset[str] = frozenset({"COM", "NO", "NC"})
 _DEFAULT_ESP32_STRAPPING: frozenset[str] = frozenset({"GPIO0", "GPIO2", "GPIO12", "GPIO15"})
 _LV_CHAN_RE = re.compile(r"^LV(\d+)$", re.IGNORECASE)
@@ -64,6 +67,11 @@ def _infer_rail_voltage(pin_name: str) -> float | None:
     if upper in _POWER_5V_PINS:
         return 5.0
     return None
+
+
+def _is_ground_pin(pin_name: str) -> bool:
+    upper = pin_name.strip().upper()
+    return upper == "GND" or upper.startswith("GND_")
 
 
 def _normalize_hex(addr: str) -> str:
@@ -148,8 +156,26 @@ def _run_kicad_cli_erc(
             ],
         )
 
+    if not isinstance(report, dict):
+        return (
+            "error_or_timeout",
+            [
+                _finding(
+                    "WARN_KICAD_CLI_ERC",
+                    "warning",
+                    "kicad_cli",
+                    "kicad-cli produced a malformed non-object ERC JSON report.",
+                )
+            ],
+        )
+
     has_error = False
-    for sheet in report.get("sheets", []):
+    sheets = report.get("sheets", [])
+    if not isinstance(sheets, list):
+        sheets = []
+    for sheet in sheets:
+        if not isinstance(sheet, dict):
+            continue
         for viol in sheet.get("violations", []):
             if viol.get("excluded"):
                 continue
@@ -216,10 +242,13 @@ def run_electrical_checks(
     mcu_pin_signals: dict[str, list[tuple[str, str]]] = {}  # pin -> [(signal_type, net_name)]
     shifter_gnd_ok: set[str] = set()
 
-    # Net-level power tracking handles both star wiring and daisy-chained power nets.
+    # Net-level power and signal-voltage tracking handles star and daisy-chained nets.
     power_net_sources: dict[str, set[float]] = {}
     power_net_consumers: dict[str, list[tuple[str, str]]] = {}
     nets_from_mcu_3v3: set[str] = set()
+    signal_net_voltages: dict[str, set[float]] = {}
+    signal_net_components: dict[str, set[str]] = {}
+    pairwise_mismatch_nets: set[str] = set()
 
     # 1 & 2. Identity, Supply Voltage, Logic Voltage, and Level-Shifter checks.
     for conn in wiring.connections:
@@ -268,6 +297,18 @@ def run_electrical_checks(
                 (conn.from_component, conn.from_pin, c_from),
                 (conn.to_component, conn.to_pin, c_to),
             ):
+                if _is_ground_pin(pin_name):
+                    checks.append(
+                        _finding(
+                            "ERR_SUPPLY_VOLTAGE_OUT_OF_RANGE",
+                            "error",
+                            "power",
+                            f"Power connection '{conn.id}' shorts net '{conn.net_name}' "
+                            f"to ground pin '{comp_id}.{pin_name}'.",
+                            [comp_id],
+                        )
+                    )
+                    continue
                 rail_v = _infer_rail_voltage(pin_name)
                 if entry.get("category") in {"mcu", "power"} and rail_v is not None:
                     power_net_sources.setdefault(conn.net_name, set()).add(rail_v)
@@ -277,6 +318,21 @@ def run_electrical_checks(
                     power_net_consumers.setdefault(conn.net_name, []).append((comp_id, pin_name))
 
         elif conn.signal_type == "ground":
+            for comp_id, pin_name in (
+                (conn.from_component, conn.from_pin),
+                (conn.to_component, conn.to_pin),
+            ):
+                if pin_name.strip().upper() in _POWER_RAIL_PIN_NAMES:
+                    checks.append(
+                        _finding(
+                            "ERR_SUPPLY_VOLTAGE_OUT_OF_RANGE",
+                            "error",
+                            "power",
+                            f"Ground connection '{conn.id}' shorts net '{conn.net_name}' "
+                            f"to power pin '{comp_id}.{pin_name}'.",
+                            [comp_id],
+                        )
+                    )
             if c_from.get("category") == "level_shifter" and conn.from_pin.upper() == "GND":
                 shifter_gnd_ok.add(conn.from_component)
             if c_to.get("category") == "level_shifter" and conn.to_pin.upper() == "GND":
@@ -288,6 +344,22 @@ def run_electrical_checks(
             from_logic = c_from.get("logic_voltage_v")
             to_logic = c_to.get("logic_voltage_v")
 
+            for comp_id, pin_name, comp_cat, comp_logic in (
+                (conn.from_component, conn.from_pin, from_cat, from_logic),
+                (conn.to_component, conn.to_pin, to_cat, to_logic),
+            ):
+                endpoint_v: float | None = None
+                if comp_cat == "level_shifter":
+                    if _LV_CHAN_RE.match(pin_name):
+                        endpoint_v = 3.3
+                    elif _HV_CHAN_RE.match(pin_name):
+                        endpoint_v = 5.0
+                elif comp_logic is not None:
+                    endpoint_v = float(comp_logic)
+                if endpoint_v is not None:
+                    signal_net_voltages.setdefault(conn.net_name, set()).add(endpoint_v)
+                    signal_net_components.setdefault(conn.net_name, set()).add(comp_id)
+
             if from_cat == "level_shifter" or to_cat == "level_shifter":
                 shifter_id, shifter_pin, peer_id, peer_logic = (
                     (conn.from_component, conn.from_pin, conn.to_component, to_logic)
@@ -296,6 +368,7 @@ def run_electrical_checks(
                 )
                 if peer_logic is not None:
                     if _LV_CHAN_RE.match(shifter_pin) and float(peer_logic) != 3.3:
+                        pairwise_mismatch_nets.add(conn.net_name)
                         checks.append(
                             _finding(
                                 "ERR_LOGIC_VOLTAGE_MISMATCH",
@@ -307,6 +380,7 @@ def run_electrical_checks(
                             )
                         )
                     elif _HV_CHAN_RE.match(shifter_pin) and float(peer_logic) != 5.0:
+                        pairwise_mismatch_nets.add(conn.net_name)
                         checks.append(
                             _finding(
                                 "ERR_LOGIC_VOLTAGE_MISMATCH",
@@ -319,6 +393,7 @@ def run_electrical_checks(
                         )
             elif from_logic is not None and to_logic is not None:
                 if float(from_logic) != float(to_logic):
+                    pairwise_mismatch_nets.add(conn.net_name)
                     checks.append(
                         _finding(
                             "ERR_LOGIC_VOLTAGE_MISMATCH",
@@ -387,6 +462,34 @@ def run_electrical_checks(
                     shifter_lv_rail.setdefault(dst_id, set()).add(rail_v)
                 elif dst_pin.upper() == "HV":
                     shifter_hv_rail.setdefault(dst_id, set()).add(rail_v)
+
+    # Reject undriven power nets that have consumers but no valid power source pin.
+    for net_name in sorted(set(power_net_consumers) - set(power_net_sources)):
+        consumer_ids = sorted({cid for cid, _ in power_net_consumers[net_name]})
+        checks.append(
+            _finding(
+                "ERR_SUPPLY_VOLTAGE_OUT_OF_RANGE",
+                "error",
+                "power",
+                f"Power net '{net_name}' has no valid power source pin "
+                "(expected 3V3, VIN_5V, VBUS, or VOUT_5V).",
+                consumer_ids,
+            )
+        )
+
+    # Catch signal nets that mix conflicting logic domains (e.g. same net on LVx and HVx).
+    for net_name, voltages in sorted(signal_net_voltages.items()):
+        if len(voltages) > 1 and net_name not in pairwise_mismatch_nets:
+            checks.append(
+                _finding(
+                    "ERR_LOGIC_VOLTAGE_MISMATCH",
+                    "error",
+                    "voltage",
+                    f"Signal net '{net_name}' shorts conflicting logic voltage domains "
+                    f"{sorted(voltages)}V (use separate net names on LV and HV sides).",
+                    sorted(signal_net_components.get(net_name, set())),
+                )
+            )
 
     # Explicit level-shifter rail and channel-pairing checks.
     for cid in sorted(bom_ids):
@@ -617,10 +720,12 @@ def run_electrical_checks(
         if not entry:
             continue
         category = str(entry.get("category", ""))
-        if category in {"power", "level_shifter"}:
+        if category == "level_shifter":
             continue
 
         required = entry.get("required_pins")
+        if category == "power" and not isinstance(required, list):
+            continue
         if isinstance(required, list):
             req_pins = [str(p) for p in required]
         else:

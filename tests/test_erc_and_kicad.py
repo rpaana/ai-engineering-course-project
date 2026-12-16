@@ -752,6 +752,319 @@ def test_kicad_export_invariants_validator_and_svg_confinement(tmp_path: Path) -
         assert "escapes allowed run directory" in esc["errors"][0]
 
 
+def test_erc_catches_undriven_power_net_and_power_ground_shorts(tmp_path: Path) -> None:
+    cat = _write_test_catalog(tmp_path)
+
+    # Undriven power net: GPIO pin (not a power rail) used on a power connection.
+    wiring_undriven = _baseline_wiring()
+    wiring_undriven["connections"][0] = {
+        "id": "C01",
+        "net_name": "FAKE_PWR",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO17",
+        "to_component": "bme280-i2c",
+        "to_pin": "VCC",
+        "signal_type": "power",
+    }
+    res_undriven = run_electrical_checks(
+        _baseline_spec(), _baseline_bom(), wiring_undriven, catalog_path=cat
+    )
+    assert res_undriven["data"]["passed"] is False
+    assert "ERR_SUPPLY_VOLTAGE_OUT_OF_RANGE" in _error_codes(res_undriven)
+
+    # Power-to-ground short: 3V3 wired directly to GND on a power connection.
+    wiring_short = _baseline_wiring()
+    wiring_short["connections"][1] = {
+        "id": "C02",
+        "net_name": "VCC_3V3",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "3V3",
+        "to_component": "bme280-i2c",
+        "to_pin": "GND",
+        "signal_type": "power",
+    }
+    res_short = run_electrical_checks(
+        _baseline_spec(), _baseline_bom(), wiring_short, catalog_path=cat
+    )
+    assert res_short["data"]["passed"] is False
+    assert "ERR_SUPPLY_VOLTAGE_OUT_OF_RANGE" in _error_codes(res_short)
+
+    # Ground-to-power short: 3V3 pin wired on a ground connection.
+    wiring_gnd_short = _baseline_wiring()
+    wiring_gnd_short["connections"].append(
+        {
+            "id": "C99",
+            "net_name": "GND",
+            "from_component": "esp32-devkit-v1",
+            "from_pin": "3V3",
+            "to_component": "bme280-i2c",
+            "to_pin": "GND",
+            "signal_type": "ground",
+        }
+    )
+    res_gnd_short = run_electrical_checks(
+        _baseline_spec(), _baseline_bom(), wiring_gnd_short, catalog_path=cat
+    )
+    assert res_gnd_short["data"]["passed"] is False
+    assert "ERR_SUPPLY_VOLTAGE_OUT_OF_RANGE" in _error_codes(res_gnd_short)
+
+
+def test_erc_catches_level_shifter_shared_net_short_and_power_required_pins(
+    tmp_path: Path,
+) -> None:
+    cat = _write_test_catalog(tmp_path)
+    # Add explicit required_pins to a power module in the test catalog.
+    raw = json.loads(cat.read_text(encoding="utf-8"))
+    raw["components"].append(
+        {
+            "id": "usb-5v-power-rail",
+            "name": "USB-C 5V Power Rail",
+            "category": "power",
+            "supply_voltage_v": [5.0],
+            "logic_voltage_v": None,
+            "max_current_ma": 0.0,
+            "interface": "POWER",
+            "pins": ["VOUT_5V", "GND"],
+            "required_pins": ["VOUT_5V", "GND"],
+            "price_eur": 2.0,
+            "micropython_hint": "Power rail",
+        }
+    )
+    cat.write_text(json.dumps(raw), encoding="utf-8")
+
+    # Same net_name ('TRIG_NET') used on both LV1 and HV1 shorts 3.3V to 5.0V in KiCad.
+    bom_ls = {
+        "selected_mcu_id": "esp32-devkit-v1",
+        "sourcing_mode": "catalog",
+        "items": [
+            _baseline_bom()["items"][0],
+            {
+                "component_id": "hc-sr04-ultrasonic-5v",
+                "name": "HC-SR04 5V Ultrasonic Sensor",
+                "category": "sensor",
+                "quantity": 1,
+                "unit_price_eur": 2.5,
+                "line_price_eur": 2.5,
+                "max_current_ma": 15.0,
+                "source": "catalog",
+            },
+            {
+                "component_id": "bss138-i2c-level-shifter-4ch",
+                "name": "BSS138 4-Channel Level Shifter",
+                "category": "level_shifter",
+                "quantity": 1,
+                "unit_price_eur": 1.5,
+                "line_price_eur": 1.5,
+                "max_current_ma": 2.0,
+                "source": "catalog",
+            },
+            {
+                "component_id": "usb-5v-power-rail",
+                "name": "USB-C 5V Power Rail",
+                "category": "power",
+                "quantity": 1,
+                "unit_price_eur": 2.0,
+                "line_price_eur": 2.0,
+                "max_current_ma": 0.0,
+                "source": "catalog",
+            },
+        ],
+        "total_price_eur": 14.5,
+        "total_peak_current_ma": 257.0,
+        "budget_eur": 35.0,
+        "within_budget": True,
+        "selection_rationale": "Level shifter net short and power required_pins test.",
+    }
+    wiring_ls = {
+        "mcu_id": "esp32-devkit-v1",
+        "supply_rail_v": 5.0,
+        "i2c_assignments": [],
+        "connections": [
+            {
+                "id": "C01",
+                "net_name": "VCC_5V",
+                "from_component": "esp32-devkit-v1",
+                "from_pin": "VIN_5V",
+                "to_component": "hc-sr04-ultrasonic-5v",
+                "to_pin": "VCC",
+                "signal_type": "power",
+            },
+            {
+                "id": "C02",
+                "net_name": "VCC_5V",
+                "from_component": "esp32-devkit-v1",
+                "from_pin": "VIN_5V",
+                "to_component": "bss138-i2c-level-shifter-4ch",
+                "to_pin": "HV",
+                "signal_type": "power",
+            },
+            {
+                "id": "C03",
+                "net_name": "VCC_3V3",
+                "from_component": "esp32-devkit-v1",
+                "from_pin": "3V3",
+                "to_component": "bss138-i2c-level-shifter-4ch",
+                "to_pin": "LV",
+                "signal_type": "power",
+            },
+            {
+                "id": "C04",
+                "net_name": "GND",
+                "from_component": "esp32-devkit-v1",
+                "from_pin": "GND",
+                "to_component": "hc-sr04-ultrasonic-5v",
+                "to_pin": "GND",
+                "signal_type": "ground",
+            },
+            {
+                "id": "C05",
+                "net_name": "GND",
+                "from_component": "esp32-devkit-v1",
+                "from_pin": "GND",
+                "to_component": "bss138-i2c-level-shifter-4ch",
+                "to_pin": "GND",
+                "signal_type": "ground",
+            },
+            {
+                "id": "C06",
+                "net_name": "TRIG_NET",
+                "from_component": "esp32-devkit-v1",
+                "from_pin": "GPIO16",
+                "to_component": "bss138-i2c-level-shifter-4ch",
+                "to_pin": "LV1",
+                "signal_type": "gpio",
+            },
+            {
+                "id": "C07",
+                "net_name": "TRIG_NET",
+                "from_component": "bss138-i2c-level-shifter-4ch",
+                "from_pin": "HV1",
+                "to_component": "hc-sr04-ultrasonic-5v",
+                "to_pin": "TRIG",
+                "signal_type": "gpio",
+            },
+            {
+                "id": "C08",
+                "net_name": "ECHO_3V3",
+                "from_component": "esp32-devkit-v1",
+                "from_pin": "GPIO17",
+                "to_component": "bss138-i2c-level-shifter-4ch",
+                "to_pin": "LV2",
+                "signal_type": "gpio",
+            },
+            {
+                "id": "C09",
+                "net_name": "ECHO_5V",
+                "from_component": "bss138-i2c-level-shifter-4ch",
+                "from_pin": "HV2",
+                "to_component": "hc-sr04-ultrasonic-5v",
+                "to_pin": "ECHO",
+                "signal_type": "gpio",
+            },
+        ],
+    }
+    res = run_electrical_checks(_baseline_spec(), bom_ls, wiring_ls, catalog_path=cat)
+    codes = _error_codes(res)
+    assert res["data"]["passed"] is False
+    assert "ERR_LOGIC_VOLTAGE_MISMATCH" in codes
+    assert "ERR_UNCONNECTED_PIN" in codes  # usb-5v-power-rail required_pins missing
+
+
+def test_kicad_pwr_flag_handles_passive_gnd_and_rejects_conflicting_pin_nets(
+    tmp_path: Path,
+) -> None:
+    cat = _write_test_catalog(tmp_path)
+    raw = json.loads(cat.read_text(encoding="utf-8"))
+    raw["components"].append(
+        {
+            "id": "status-led-pack-3v3",
+            "name": "3.3V Status LED Pack",
+            "category": "passive",
+            "supply_voltage_v": [3.3],
+            "logic_voltage_v": 3.3,
+            "max_current_ma": 20.0,
+            "interface": "GPIO",
+            "pins": ["RED", "GND"],
+            "required_pins": ["RED", "GND"],
+            "pin_directions": {"RED": "passive", "GND": "passive"},
+            "price_eur": 1.5,
+            "micropython_hint": "GPIO out",
+        }
+    )
+    cat.write_text(json.dumps(raw), encoding="utf-8")
+
+    bom = {
+        "selected_mcu_id": "esp32-devkit-v1",
+        "sourcing_mode": "catalog",
+        "items": [
+            _baseline_bom()["items"][0],
+            {
+                "component_id": "status-led-pack-3v3",
+                "name": "3.3V Status LED Pack",
+                "category": "passive",
+                "quantity": 1,
+                "unit_price_eur": 1.5,
+                "line_price_eur": 1.5,
+                "max_current_ma": 20.0,
+                "source": "catalog",
+            },
+        ],
+        "total_price_eur": 10.0,
+        "total_peak_current_ma": 260.0,
+        "budget_eur": 20.0,
+        "within_budget": True,
+        "selection_rationale": "Passive GND PWR_FLAG test.",
+    }
+    wiring = {
+        "mcu_id": "esp32-devkit-v1",
+        "supply_rail_v": 3.3,
+        "i2c_assignments": [],
+        "connections": [
+            {
+                "id": "C01",
+                "net_name": "GND",
+                "from_component": "esp32-devkit-v1",
+                "from_pin": "GND",
+                "to_component": "status-led-pack-3v3",
+                "to_pin": "GND",
+                "signal_type": "ground",
+            },
+            {
+                "id": "C02",
+                "net_name": "LED_RED",
+                "from_component": "esp32-devkit-v1",
+                "from_pin": "GPIO13",
+                "to_component": "status-led-pack-3v3",
+                "to_pin": "RED",
+                "signal_type": "gpio",
+            },
+        ],
+    }
+    sch_path = tmp_path / "led.kicad_sch"
+    res = export_kicad_schematic(wiring, bom, str(sch_path), catalog_path=cat)
+    assert res["ok"] is True
+    assert "GND" in res["data"]["pwr_flag_nets"]
+
+    # Conflicting net names on the same pin must be rejected cleanly.
+    bad_wiring = _baseline_wiring()
+    bad_wiring["connections"].append(
+        {
+            "id": "C99",
+            "net_name": "OTHER_3V3",
+            "from_component": "esp32-devkit-v1",
+            "from_pin": "3V3",
+            "to_component": "bme280-i2c",
+            "to_pin": "VCC",
+            "signal_type": "power",
+        }
+    )
+    conflict = export_kicad_schematic(
+        bad_wiring, _baseline_bom(), str(tmp_path / "conflict.kicad_sch"), catalog_path=cat
+    )
+    assert conflict["ok"] is False
+    assert any("conflicting net names" in err for err in conflict["errors"])
+
+
 def test_any_committed_member2_fixtures_pass_erc_assertions() -> None:
     """Automatically validate any Member 2 JSON fixtures present under tests/fixtures/."""
     fixtures_dir = REPO_ROOT / "tests" / "fixtures"

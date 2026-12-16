@@ -423,6 +423,7 @@ def export_kicad_schematic(
 
     # Map (component_id, pin_name) -> net_name and collect all pins used per component.
     pin_net_map: dict[tuple[str, str], str] = {}
+    pin_all_nets: dict[tuple[str, str], set[str]] = {}
     used_pins_by_comp: dict[str, set[str]] = {item.component_id: set() for item in bom.items}
     net_signal_types: dict[str, set[str]] = {}
     for conn in wiring.connections:
@@ -430,7 +431,31 @@ def export_kicad_schematic(
         used_pins_by_comp.setdefault(conn.to_component, set()).add(conn.to_pin)
         pin_net_map[(conn.from_component, conn.from_pin)] = conn.net_name
         pin_net_map[(conn.to_component, conn.to_pin)] = conn.net_name
+        pin_all_nets.setdefault((conn.from_component, conn.from_pin), set()).add(conn.net_name)
+        pin_all_nets.setdefault((conn.to_component, conn.to_pin), set()).add(conn.net_name)
         net_signal_types.setdefault(conn.net_name, set()).add(conn.signal_type)
+
+    conflict_findings: list[dict[str, Any]] = []
+    for (comp_id, pin_name), nets in sorted(pin_all_nets.items()):
+        if len(nets) > 1:
+            conflict_findings.append(
+                CheckFindingModel(
+                    code="ERR_KICAD_SYNTAX_OR_GEOMETRY",
+                    severity="error",
+                    category="kicad_geometry",
+                    message=(
+                        f"Pin '{comp_id}.{pin_name}' is assigned to conflicting net names: "
+                        f"{sorted(nets)}."
+                    ),
+                    component_ids=[comp_id],
+                ).model_dump()
+            )
+    if conflict_findings:
+        return {
+            "ok": False,
+            "data": {"output_path": str(out_path), "checks": conflict_findings},
+            "errors": [f["message"] for f in conflict_findings],
+        }
 
     root_uuid = str(uuid.uuid4())
     nets_with_power_out: set[str] = set()
@@ -477,13 +502,14 @@ def export_kicad_schematic(
         )
         sym_layouts[item.component_id] = (pins, half_w, half_h, ref, lib_id, entry)
 
-    # Identify power/ground nets where all connected pins are power_in (require PWR_FLAG).
+    # Identify power/ground nets with at least one power_in pin and no power_out driver.
+    # Nets sharing passive pins (such as status-led-pack-3v3 GND or capacitors) still need PWR_FLAG.
     pwr_flag_nets = sorted(
         net
         for net, etypes in pin_types_by_net.items()
         if net_signal_types.get(net, set()) & {"power", "ground"}
-        and etypes
-        and all(t == "power_in" for t in etypes)
+        and "power_in" in etypes
+        and "power_out" not in etypes
     )
     if pwr_flag_nets:
         lib_symbol_blocks.append(_render_pwr_flag_lib_symbol())
@@ -641,8 +667,15 @@ def export_kicad_schematic(
             "errors": [f["message"] for f in findings],
         }
 
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(sexp_text, encoding="utf-8")
+    try:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(sexp_text, encoding="utf-8")
+    except OSError as exc:
+        return {
+            "ok": False,
+            "data": None,
+            "errors": [f"Failed to write KiCad schematic '{out_path}': {exc}"],
+        }
 
     return {
         "ok": True,
@@ -807,6 +840,13 @@ def render_wiring_diagram(
         )
 
     parts.append("</svg>\n")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text("\n".join(parts), encoding="utf-8")
+    try:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text("\n".join(parts), encoding="utf-8")
+    except OSError as exc:
+        return {
+            "ok": False,
+            "data": None,
+            "errors": [f"Failed to write SVG preview '{out_path}': {exc}"],
+        }
     return {"ok": True, "data": {"output_path": str(out_path)}, "errors": []}

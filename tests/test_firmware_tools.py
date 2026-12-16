@@ -157,3 +157,28 @@ uart = UART(0, baudrate=9600, tx=0, rx=1)
     res = verify_firmware_pins(wiring, code)
     assert res["ok"] is True
     assert res["data"]["found_pins"] == [0, 1, 26]
+
+
+def test_verify_firmware_supports_const_local_main_and_ignores_helper_cmd_hex() -> None:
+    code = """
+from machine import Pin, I2C
+from micropython import const
+
+BME_ADDR = const(0x76)
+OLED_CONST = const(0x3C)
+
+def send_cmd(i2c, cmd):
+    i2c.writeto(BME_ADDR, bytes([cmd]))
+
+def main():
+    BUZZER_PIN = const(13)
+    i2c = I2C(0, scl=Pin(22), sda=Pin(21))
+    buzzer = Pin(BUZZER_PIN, Pin.OUT)
+    oled = SSD1306_I2C(128, 64, i2c, OLED_CONST)
+    send_cmd(i2c, 0x10)
+    write_reg(0x24)
+"""
+    res = verify_firmware_pins(_sample_wiring(), code)
+    assert res["ok"] is True
+    assert res["data"]["found_pins"] == [13, 21, 22]
+    assert res["data"]["found_i2c_addresses"] == ["0x3C", "0x76"]

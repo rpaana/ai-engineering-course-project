@@ -6,20 +6,124 @@
       "id": "esp32-devkit-v1",
       "name": "ESP32 DevKit V1 (30-pin)",
       "category": "mcu",
-      "supply_voltage_v": [5.0],
+      "supply_voltage_v": [
+        5
+      ],
       "logic_voltage_v": 3.3,
-      "max_current_ma": 240.0,
-      "output_3v3_max_ma": 500.0,
+      "max_current_ma": 240,
+      "output_3v3_max_ma": 300,
       "interface": "MCU",
-      "supported_buses": ["I2C", "SPI", "UART", "GPIO", "ADC", "PWM"],
+      "supported_buses": [
+        "I2C",
+        "SPI",
+        "UART",
+        "GPIO",
+        "ADC",
+        "PWM"
+      ],
       "pins": {
-        "power": ["VIN_5V", "3V3", "GND"],
-        "i2c_default": {"sda": "GPIO21", "scl": "GPIO22"},
-        "spi_default": {"mosi": "GPIO23", "miso": "GPIO19", "sck": "GPIO18", "cs": "GPIO5"},
-        "gpio": ["GPIO4", "GPIO13", "GPIO14", "GPIO16", "GPIO17", "GPIO25", "GPIO26", "GPIO27", "GPIO32", "GPIO33"]
+        "power": [
+          "VIN_5V",
+          "3V3",
+          "GND"
+        ],
+        "i2c_default": {
+          "sda": "GPIO21",
+          "scl": "GPIO22"
+        },
+        "spi_default": {
+          "mosi": "GPIO23",
+          "miso": "GPIO19",
+          "sck": "GPIO18",
+          "cs": "GPIO5"
+        },
+        "gpio": [
+          "GPIO2",
+          "GPIO4",
+          "GPIO5",
+          "GPIO12",
+          "GPIO13",
+          "GPIO14",
+          "GPIO15",
+          "GPIO16",
+          "GPIO17",
+          "GPIO18",
+          "GPIO19",
+          "GPIO21",
+          "GPIO22",
+          "GPIO23",
+          "GPIO25",
+          "GPIO26",
+          "GPIO27",
+          "GPIO32",
+          "GPIO33"
+        ],
+        "adc": [
+          "GPIO32",
+          "GPIO33",
+          "GPIO34",
+          "GPIO35",
+          "GPIO36",
+          "GPIO39"
+        ],
+        "pwm": [
+          "GPIO2",
+          "GPIO4",
+          "GPIO5",
+          "GPIO12",
+          "GPIO13",
+          "GPIO14",
+          "GPIO15",
+          "GPIO16",
+          "GPIO17",
+          "GPIO18",
+          "GPIO19",
+          "GPIO21",
+          "GPIO22",
+          "GPIO23",
+          "GPIO25",
+          "GPIO26",
+          "GPIO27",
+          "GPIO32",
+          "GPIO33"
+        ],
+        "strapping_pins": [
+          "GPIO2",
+          "GPIO5",
+          "GPIO12",
+          "GPIO15"
+        ]
       },
-      "price_eur": 8.50,
-      "micropython_hint": "from machine import Pin, I2C, PWM, ADC; default I2C(0, scl=Pin(22), sda=Pin(21))"
+      "price_eur": 8,
+      "micropython_hint": "from machine import Pin, I2C, PWM, ADC; default I2C(0, scl=Pin(22), sda=Pin(21))",
+      "pin_directions": {
+        "VIN_5V": "power_in",
+        "3V3": "power_out",
+        "GND": "power_in",
+        "GPIO2": "bidirectional",
+        "GPIO4": "bidirectional",
+        "GPIO5": "bidirectional",
+        "GPIO12": "bidirectional",
+        "GPIO13": "bidirectional",
+        "GPIO14": "bidirectional",
+        "GPIO15": "bidirectional",
+        "GPIO16": "bidirectional",
+        "GPIO17": "bidirectional",
+        "GPIO18": "bidirectional",
+        "GPIO19": "bidirectional",
+        "GPIO21": "bidirectional",
+        "GPIO22": "bidirectional",
+        "GPIO23": "bidirectional",
+        "GPIO25": "bidirectional",
+        "GPIO26": "bidirectional",
+        "GPIO27": "bidirectional",
+        "GPIO32": "bidirectional",
+        "GPIO33": "bidirectional",
+        "GPIO34": "input",
+        "GPIO35": "input",
+        "GPIO36": "input",
+        "GPIO39": "input"
+      }
     },
     {
       "id": "bme280-i2c",

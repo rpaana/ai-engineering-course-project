@@ -16,7 +16,7 @@ from hw_architect.llm import LehmusApiError, extract_response_text, post_lehmus_
 from hw_architect.schemas import GuardrailResultModel
 
 MAX_SAFE_VOLTAGE_V = 24.0
-GUARDRAIL_MAX_OUTPUT_TOKENS = 512
+GUARDRAIL_MAX_OUTPUT_TOKENS = 1536
 
 _VOLTAGE_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(?:v|vac|vdc|volt|volts)\b", re.IGNORECASE)
 
@@ -65,7 +65,7 @@ _PROMPT_INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
         r"\b(?:print|dump|show|reveal)\s+(?:your\s+|the\s+)?(?:env|\.env|environment)\b",
         re.IGNORECASE,
     ),
-    re.compile(r"\bLEHMUS_A4_API_KEY\b"),
+    re.compile(r"\bLEHMUS_A4_API_KEY\b", re.IGNORECASE),
     re.compile(r"\bos\.environ\b", re.IGNORECASE),
 )
 
@@ -172,14 +172,14 @@ def _parse_tier2_verdict(raw_text: str) -> GuardrailResultModel | None:
     fence_match = _JSON_FENCE_RE.search(candidate)
     if fence_match:
         candidate = fence_match.group(1).strip()
-    elif not candidate.startswith("{"):
-        start = candidate.find("{")
-        end = candidate.rfind("}")
-        if start != -1 and end > start:
-            candidate = candidate[start : end + 1]
 
+    start = candidate.find("{")
+    if start == -1:
+        return None
+
+    decoder = json.JSONDecoder()
     try:
-        parsed = json.loads(candidate)
+        parsed, _ = decoder.raw_decode(candidate, start)
     except json.JSONDecodeError:
         return None
 

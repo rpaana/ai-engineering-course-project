@@ -19,6 +19,7 @@ from pydantic import Field
 from hw_architect.config import Settings, load_settings
 
 RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
+_VALID_INPUT_ROLES: frozenset[str] = frozenset({"user", "assistant", "system", "developer"})
 
 
 class LehmusApiError(RuntimeError):
@@ -47,10 +48,16 @@ def extract_response_text(payload: dict[str, Any]) -> str:
         return top_text.strip()
 
     parts: list[str] = []
-    for item in payload.get("output", []):
+    output_items = payload.get("output")
+    if not isinstance(output_items, list):
+        return ""
+    for item in output_items:
         if not isinstance(item, dict) or item.get("type") != "message":
             continue
-        for content in item.get("content", []):
+        content_items = item.get("content")
+        if not isinstance(content_items, list):
+            continue
+        for content in content_items:
             if isinstance(content, dict) and content.get("type") in {"output_text", "text"}:
                 text = content.get("text")
                 if isinstance(text, str) and text:
@@ -110,6 +117,9 @@ def post_lehmus_responses_sync(
                     raise LehmusApiError("Lehmus AI returned non-JSON HTTP 200 response.") from exc
                 if not isinstance(data, dict):
                     raise LehmusApiError("Lehmus AI returned unexpected non-object JSON payload.")
+                if data.get("error"):
+                    err_snippet = _sanitize_error_text(str(data["error"]), api_key)
+                    raise LehmusApiError(f"Lehmus AI returned an error payload: {err_snippet}")
                 return data
 
             snippet = _sanitize_error_text(resp.text, api_key)
@@ -185,6 +195,9 @@ async def post_lehmus_responses_async(
                     raise LehmusApiError("Lehmus AI returned non-JSON HTTP 200 response.") from exc
                 if not isinstance(data, dict):
                     raise LehmusApiError("Lehmus AI returned unexpected non-object JSON payload.")
+                if data.get("error"):
+                    err_snippet = _sanitize_error_text(str(data["error"]), api_key)
+                    raise LehmusApiError(f"Lehmus AI returned an error payload: {err_snippet}")
                 return data
 
             snippet = _sanitize_error_text(resp.text, api_key)
@@ -258,8 +271,12 @@ def _genai_schema_to_json_schema(schema: Any) -> dict[str, Any]:
         result["anyOf"] = [_genai_schema_to_json_schema(v) for v in raw["anyOf"]]
     if "any_of" in raw and isinstance(raw["any_of"], list):
         result["anyOf"] = [_genai_schema_to_json_schema(v) for v in raw["any_of"]]
-    if "nullable" in raw and raw["nullable"] and "type" in result:
-        result = {"anyOf": [{"type": result.pop("type")}, {"type": "null"}], **result}
+    if raw.get("nullable") and "type" in result:
+        description = result.pop("description", None)
+        wrapped: dict[str, Any] = {"anyOf": [result, {"type": "null"}]}
+        if description is not None:
+            wrapped["description"] = description
+        return wrapped
     return result
 
 
@@ -296,7 +313,8 @@ def _translate_contents(contents: list[types.Content]) -> list[dict[str, Any]]:
     pending_call_ids: dict[str, list[str]] = {}
 
     for content in contents:
-        role = "assistant" if content.role == "model" else (content.role or "user")
+        raw_role = "assistant" if content.role == "model" else (content.role or "user")
+        role = raw_role if raw_role in _VALID_INPUT_ROLES else "user"
         text_chunks: list[str] = []
 
         for part in content.parts or []:
@@ -320,7 +338,7 @@ def _translate_contents(contents: list[types.Content]) -> list[dict[str, Any]]:
                         "type": "function_call",
                         "call_id": call_id,
                         "name": fc.name or "",
-                        "arguments": json.dumps(fc.args or {}),
+                        "arguments": json.dumps(fc.args or {}, default=str),
                     }
                 )
                 continue
@@ -331,14 +349,19 @@ def _translate_contents(contents: list[types.Content]) -> list[dict[str, Any]]:
                     text_chunks = []
                 fr = part.function_response
                 call_id = fr.id
-                if not call_id and fr.name and pending_call_ids.get(fr.name):
+                if call_id and fr.name and call_id in pending_call_ids.get(fr.name, []):
+                    pending_call_ids[fr.name].remove(call_id)
+                elif not call_id and fr.name and pending_call_ids.get(fr.name):
                     call_id = pending_call_ids[fr.name].pop(0)
                 call_id = call_id or f"call_{uuid.uuid4().hex[:12]}"
                 input_items.append(
                     {
                         "type": "function_call_output",
                         "call_id": call_id,
-                        "output": json.dumps(fr.response if fr.response is not None else {}),
+                        "output": json.dumps(
+                            fr.response if fr.response is not None else {},
+                            default=str,
+                        ),
                     }
                 )
 
@@ -352,14 +375,18 @@ def _translate_contents(contents: list[types.Content]) -> list[dict[str, Any]]:
 
 def _parse_responses_payload(payload: dict[str, Any], fallback_model: str) -> LlmResponse:
     """Parse a Lehmus `/v1/responses` JSON payload into an ADK `LlmResponse`."""
-    parts: list[types.Part] = []
+    if payload.get("error"):
+        raise LehmusApiError(f"Lehmus AI returned an error payload: {str(payload['error'])[:400]}")
 
-    for item in payload.get("output", []):
+    parts: list[types.Part] = []
+    output_items = payload.get("output")
+    for item in output_items if isinstance(output_items, list) else []:
         if not isinstance(item, dict):
             continue
         item_type = item.get("type")
         if item_type == "message":
-            for content in item.get("content", []):
+            content_items = item.get("content")
+            for content in content_items if isinstance(content_items, list) else []:
                 if isinstance(content, dict) and content.get("type") in {"output_text", "text"}:
                     text = content.get("text")
                     if isinstance(text, str) and text:
@@ -406,10 +433,14 @@ def _parse_responses_payload(payload: dict[str, Any], fallback_model: str) -> Ll
                 total_token_count=int(tot_tok) if tot_tok is not None else None,
             )
 
+    finish_reason = (
+        types.FinishReason.MAX_TOKENS if payload.get("status") == "incomplete" else None
+    )
     return LlmResponse(
         content=types.Content(role="model", parts=parts),
         partial=False,
         turn_complete=True,
+        finish_reason=finish_reason,
         model_version=str(payload.get("model") or fallback_model),
         usage_metadata=usage_meta,
     )

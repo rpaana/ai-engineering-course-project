@@ -1,0 +1,362 @@
+{
+  "description": "Intentional total current overload of 435 mA against a 400 mA safety cap; level shifting modeled according to catalog.",
+  "expected_passed": false,
+  "expected_error_codes": [
+    "ERR_CURRENT_BUDGET_EXCEEDED"
+  ],
+  "spec": {
+    "project_title": "High-current control panel",
+    "summary": "Intentional total current overload of 435 mA against a 400 mA safety cap; level shifting modeled according to catalog.",
+    "power_source": "USB 5V",
+    "supply_voltage_v": 5,
+    "max_supply_current_ma": 500,
+    "budget_eur": 50,
+    "required_interfaces": [
+      "I2C",
+      "GPIO"
+    ],
+    "preferred_mcu_features": [],
+    "functional_requirements": [
+      "Control relay and MOSFET module",
+      "Display status and provide audible alert"
+    ],
+    "constraints": [
+      "Low-voltage DC only"
+    ],
+    "revision_notes": null
+  },
+  "bom": {
+    "selected_mcu_id": "esp32-devkit-v1",
+    "sourcing_mode": "catalog",
+    "items": [
+      {
+        "component_id": "esp32-devkit-v1",
+        "name": "ESP32 DevKit V1 (30-pin)",
+        "category": "mcu",
+        "quantity": 1,
+        "unit_price_eur": 8,
+        "line_price_eur": 8,
+        "max_current_ma": 240,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "relay-module-5v-1ch",
+        "name": "5V Single Channel Relay Module",
+        "category": "actuator",
+        "quantity": 1,
+        "unit_price_eur": 3,
+        "line_price_eur": 3,
+        "max_current_ma": 100,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "mosfet-switch-3v3-lowside",
+        "name": "DFRobot DFR0457 MOSFET High-Side Switch",
+        "category": "actuator",
+        "quantity": 1,
+        "unit_price_eur": 5,
+        "line_price_eur": 5,
+        "max_current_ma": 10,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "lcd1602-i2c-5v",
+        "name": "LCD1602 16x2 Display with I2C Backpack",
+        "category": "display",
+        "quantity": 1,
+        "unit_price_eur": 6,
+        "line_price_eur": 6,
+        "max_current_ma": 50,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "active-buzzer-3v3",
+        "name": "ADIY A149686 Active Buzzer Module",
+        "category": "actuator",
+        "quantity": 1,
+        "unit_price_eur": 1.5,
+        "line_price_eur": 1.5,
+        "max_current_ma": 30,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "bss138-i2c-level-shifter-4ch",
+        "name": "BSS138 4-Channel Bidirectional Logic Level Shifter",
+        "category": "level_shifter",
+        "quantity": 1,
+        "unit_price_eur": 2,
+        "line_price_eur": 2,
+        "max_current_ma": 5,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "usb-5v-power-rail",
+        "name": "USB-C 5V Power Rail Breakout",
+        "category": "power",
+        "quantity": 1,
+        "unit_price_eur": 2,
+        "line_price_eur": 2,
+        "max_current_ma": 0,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      }
+    ],
+    "total_price_eur": 27.5,
+    "total_peak_current_ma": 435,
+    "budget_eur": 50,
+    "within_budget": true,
+    "selection_rationale": "Catalog components selected to isolate the specified deterministic ERC scenario."
+  },
+  "wiring": {
+    "mcu_id": "esp32-devkit-v1",
+    "supply_rail_v": 5,
+    "i2c_assignments": [
+      {
+        "component_id": "lcd1602-i2c-5v",
+        "address": "0x27",
+        "bus": "I2C0"
+      }
+    ],
+    "connections": [
+      {
+        "id": "C01",
+        "net_name": "VCC_5V",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "VOUT_5V",
+        "to_component": "esp32-devkit-v1",
+        "to_pin": "VIN_5V",
+        "signal_type": "power"
+      },
+      {
+        "id": "C02",
+        "net_name": "GND",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "GND",
+        "to_component": "esp32-devkit-v1",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C03",
+        "net_name": "VCC_5V",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "VOUT_5V",
+        "to_component": "relay-module-5v-1ch",
+        "to_pin": "VCC",
+        "signal_type": "power"
+      },
+      {
+        "id": "C04",
+        "net_name": "GND",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "GND",
+        "to_component": "relay-module-5v-1ch",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C05",
+        "net_name": "VCC_5V",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "VOUT_5V",
+        "to_component": "lcd1602-i2c-5v",
+        "to_pin": "VCC",
+        "signal_type": "power"
+      },
+      {
+        "id": "C06",
+        "net_name": "GND",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "GND",
+        "to_component": "lcd1602-i2c-5v",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C07",
+        "net_name": "VCC_5V",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "VOUT_5V",
+        "to_component": "mosfet-switch-3v3-lowside",
+        "to_pin": "VIN",
+        "signal_type": "power"
+      },
+      {
+        "id": "C08",
+        "net_name": "GND",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GND",
+        "to_component": "mosfet-switch-3v3-lowside",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C09",
+        "net_name": "GND",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "GND",
+        "to_component": "mosfet-switch-3v3-lowside",
+        "to_pin": "GND_LOAD",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C10",
+        "net_name": "MOSFET_SIG",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO27",
+        "to_component": "mosfet-switch-3v3-lowside",
+        "to_pin": "SIG",
+        "signal_type": "gpio"
+      },
+      {
+        "id": "C11",
+        "net_name": "VCC_3V3",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "3V3",
+        "to_component": "active-buzzer-3v3",
+        "to_pin": "VCC",
+        "signal_type": "power"
+      },
+      {
+        "id": "C12",
+        "net_name": "GND",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GND",
+        "to_component": "active-buzzer-3v3",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C13",
+        "net_name": "BUZZER_SIG",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO25",
+        "to_component": "active-buzzer-3v3",
+        "to_pin": "SIG",
+        "signal_type": "gpio"
+      },
+      {
+        "id": "C14",
+        "net_name": "VCC_3V3",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "3V3",
+        "to_component": "bss138-i2c-level-shifter-4ch",
+        "to_pin": "LV",
+        "signal_type": "power"
+      },
+      {
+        "id": "C15",
+        "net_name": "VCC_5V",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "VOUT_5V",
+        "to_component": "bss138-i2c-level-shifter-4ch",
+        "to_pin": "HV",
+        "signal_type": "power"
+      },
+      {
+        "id": "C16",
+        "net_name": "GND",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GND",
+        "to_component": "bss138-i2c-level-shifter-4ch",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C17",
+        "net_name": "I2C0_SDA_LV",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO21",
+        "to_component": "bss138-i2c-level-shifter-4ch",
+        "to_pin": "LV1",
+        "signal_type": "i2c"
+      },
+      {
+        "id": "C18",
+        "net_name": "I2C0_SDA_HV",
+        "from_component": "bss138-i2c-level-shifter-4ch",
+        "from_pin": "HV1",
+        "to_component": "lcd1602-i2c-5v",
+        "to_pin": "SDA",
+        "signal_type": "i2c"
+      },
+      {
+        "id": "C19",
+        "net_name": "I2C0_SCL_LV",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO22",
+        "to_component": "bss138-i2c-level-shifter-4ch",
+        "to_pin": "LV2",
+        "signal_type": "i2c"
+      },
+      {
+        "id": "C20",
+        "net_name": "I2C0_SCL_HV",
+        "from_component": "bss138-i2c-level-shifter-4ch",
+        "from_pin": "HV2",
+        "to_component": "lcd1602-i2c-5v",
+        "to_pin": "SCL",
+        "signal_type": "i2c"
+      },
+      {
+        "id": "C21",
+        "net_name": "RELAY_SIG_LV",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO26",
+        "to_component": "bss138-i2c-level-shifter-4ch",
+        "to_pin": "LV3",
+        "signal_type": "gpio"
+      },
+      {
+        "id": "C22",
+        "net_name": "RELAY_SIG_HV",
+        "from_component": "bss138-i2c-level-shifter-4ch",
+        "from_pin": "HV3",
+        "to_component": "relay-module-5v-1ch",
+        "to_pin": "IN",
+        "signal_type": "gpio"
+      }
+    ]
+  }
+}

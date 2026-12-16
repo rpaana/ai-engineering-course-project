@@ -16,7 +16,8 @@ Instructions for AI coding agents working in this repository.
 1. **Always use feature branches and Pull Requests (never push directly to `main`).**
    - Before starting a task, check the current branch (`git branch --show-current`). If you are on `main`, pull the latest changes (`git pull origin main`) and create a dedicated feature branch before making commits (for example `feat/m1-<topic>` for Member 1 or `feat/m2-<topic>` for Member 2, such as `feat/m2-catalog-fixtures`).
    - Do not commit or push task work directly to `main`.
-   - When the task is ready, push the feature branch (`git push -u origin <branch>`) and open a Pull Request into `main` (via `gh pr create` or GitHub UI) so changes can be reviewed and verified before merging. Do not merge PRs automatically unless explicitly instructed.
+   - When the task is ready, push the feature branch (`git push -u origin <branch>`) and open a Pull Request into `main` (via GitHub integration, `gh pr create`, or the GitHub UI) so changes can be reviewed and verified before merging. Do not merge PRs automatically unless explicitly instructed.
+   - After pushing a feature branch that does not yet have an open PR into `main`, proactively ask the user whether they want to open a PR now (and if PR creation is not available in your environment, provide the GitHub compare URL along with a suggested PR title and concise description).
 2. **Always ask before committing, pushing, or creating a PR.** Never run `git commit`, `git push`, or `gh pr create` without explicit confirmation from the user. Before asking, show `git status`, the active branch name, and a concise summary of what changed.
 3. **Never run destructive Git commands.** Do not run `git push --force`, `git reset --hard`, `git clean -fd`, or rewrite shared commit history.
 4. **Never commit secrets or generated artifacts.**

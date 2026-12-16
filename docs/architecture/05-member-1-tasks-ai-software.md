@@ -6,6 +6,8 @@ Member 1 owns all Python implementation and automated testing under `pyproject.t
 
 Member 1 does **not** own datasheet verification of `data/catalog.json` values, authoring invalid-circuit JSON fixtures in `tests/fixtures/`, or manual KiCad GUI inspection.
 
+**Git Workflow:** Do not commit or push directly to `main`. Create a feature branch from the latest `main` for each task or workstream (for example `feat/m1-scaffold`, `feat/m1-tools`), push the branch, and open a Pull Request into `main` for review before merging.
+
 ---
 
 ## Task M1-00: Freeze Shared Contracts

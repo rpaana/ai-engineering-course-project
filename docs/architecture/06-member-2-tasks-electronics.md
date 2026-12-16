@@ -6,6 +6,8 @@ Member 2 owns hardware engineering accuracy and verification for **HW Architect*
 
 Member 2 does **not** own Google ADK agent orchestration, Lehmus `/v1/responses` integration, CLI implementation, or Python KiCad/SVG exporter code.
 
+**Git Workflow:** Do not commit or push directly to `main`. Pull the latest `main`, create a feature branch for your task (for example `feat/m2-catalog-fixtures`), push that branch to `origin`, and open a Pull Request targeting `main` so Member 1 can review and run tests before merging.
+
 ---
 
 ## Task M2-00: Review and Confirm Frozen Contracts

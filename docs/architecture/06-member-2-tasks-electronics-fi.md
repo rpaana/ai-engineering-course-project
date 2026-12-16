@@ -6,6 +6,8 @@ Jäsen 2 vastaa **HW Architect** -projektin elektroniikkapuolen teknisestä oike
 
 Jäsen 2 **ei** vastaa Google ADK -agenttiputken ohjelmoinnista, Lehmus `/v1/responses` -rajapinnasta, komentorivityökalusta eikä KiCad/SVG-tiedostoja generoivasta Python-koodista.
 
+**Git-työnkulku:** Älä tee committeja äläkä pushaa suoraan `main`-haaraan. Hae ensin tuorein `main` (`git pull origin main`), luo tehtävälle oma kehityshaara (esimerkiksi `feat/m2-catalog-fixtures`), pushaa se `origin`-etärepositorioon ja avaa Pull Request `main`-haaraan, jotta Jäsen 1 voi katselmoida muutokset ja ajaa testit ennen yhdistämistä.
+
 ---
 
 ## Tehtävä M2-00: Jäädytettyjen sopimusten tarkistus ja hyväksyntä

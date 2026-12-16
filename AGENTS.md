@@ -13,9 +13,13 @@ Instructions for AI coding agents working in this repository.
 
 ## 2. Git and Secret Safety
 
-1. **Always ask before committing or pushing.** Never run `git commit` or `git push` without explicit confirmation from the user. Before asking, show `git status` and a concise summary of what changed.
-2. **Never run destructive Git commands.** Do not run `git push --force`, `git reset --hard`, `git clean -fd`, or rewrite shared commit history.
-3. **Never commit secrets or generated artifacts.**
+1. **Always use feature branches and Pull Requests (never push directly to `main`).**
+   - Before starting a task, check the current branch (`git branch --show-current`). If you are on `main`, pull the latest changes (`git pull origin main`) and create a dedicated feature branch before making commits (for example `feat/m1-<topic>` for Member 1 or `feat/m2-<topic>` for Member 2, such as `feat/m2-catalog-fixtures`).
+   - Do not commit or push task work directly to `main`.
+   - When the task is ready, push the feature branch (`git push -u origin <branch>`) and open a Pull Request into `main` (via `gh pr create` or GitHub UI) so changes can be reviewed and verified before merging. Do not merge PRs automatically unless explicitly instructed.
+2. **Always ask before committing, pushing, or creating a PR.** Never run `git commit`, `git push`, or `gh pr create` without explicit confirmation from the user. Before asking, show `git status`, the active branch name, and a concise summary of what changed.
+3. **Never run destructive Git commands.** Do not run `git push --force`, `git reset --hard`, `git clean -fd`, or rewrite shared commit history.
+4. **Never commit secrets or generated artifacts.**
    - Keep API keys strictly in local `.env` (gitignored). Use `LEHMUS_A4_API_KEY` as shown in [.env.example](.env.example).
    - Never put real keys into `.env.example`, source files, docs, or tests.
    - Do not weaken [.gitignore](.gitignore) or commit `.venv/`, `outputs/`, logs, or cache directories.

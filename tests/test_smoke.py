@@ -20,7 +20,7 @@ def test_cli_parser_defaults() -> None:
     args = parser.parse_args(["USB temperature monitor", "--auto"])
     assert args.prompt == "USB temperature monitor"
     assert args.auto is True
-    assert args.output_dir == "outputs"
+    assert args.output_dir is None
     assert args.model is None
 
 

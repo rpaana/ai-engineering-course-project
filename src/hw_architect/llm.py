@@ -25,13 +25,68 @@ _VALID_INPUT_ROLES: frozenset[str] = frozenset({"user", "assistant", "system", "
 class LehmusApiError(RuntimeError):
     """Raised on Lehmus AI config, auth, timeout, or HTTP failures (CLI exit code 4)."""
 
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        diagnostics: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.diagnostics: dict[str, Any] = dict(diagnostics) if diagnostics else {}
+
 
 def _sanitize_error_text(text: str, api_key: str) -> str:
     """Ensure the raw API key never leaks into exception messages."""
     cleaned = text.strip()
     if api_key:
         cleaned = cleaned.replace(api_key, "[REDACTED]")
-    return cleaned[:400]
+    return cleaned[:1200]
+
+
+def summarize_request_diagnostics(body: dict[str, Any]) -> dict[str, Any]:
+    """Build sanitized, non-secret request-shape metadata for error diagnostics."""
+    instructions = body.get("instructions")
+    instr_str = instructions if isinstance(instructions, str) else ""
+    first_line = instr_str.splitlines()[0].strip()[:80] if instr_str else ""
+
+    raw_input = body.get("input")
+    input_items = raw_input if isinstance(raw_input, list) else []
+    input_sequence: list[str] = []
+    input_chars = 0
+    for item in input_items:
+        if not isinstance(item, dict):
+            input_sequence.append(type(item).__name__)
+            continue
+        item_type = item.get("type")
+        if item_type == "function_call":
+            input_sequence.append(f"function_call:{item.get('name', '?')}")
+            input_chars += len(str(item.get("arguments", "")))
+        elif item_type == "function_call_output":
+            input_sequence.append("function_call_output")
+            input_chars += len(str(item.get("output", "")))
+        else:
+            input_sequence.append(str(item.get("role", item_type or "unknown")))
+            input_chars += len(str(item.get("content", "")))
+
+    raw_tools = body.get("tools")
+    tool_names = [
+        str(t.get("name", "?"))
+        for t in (raw_tools if isinstance(raw_tools, list) else [])
+        if isinstance(t, dict)
+    ]
+
+    return {
+        "model": str(body.get("model", "")),
+        "agent_hint": first_line,
+        "instructions_chars": len(instr_str),
+        "input_count": len(input_items),
+        "input_chars": input_chars,
+        "input_sequence": input_sequence,
+        "tool_names": tool_names,
+        "max_output_tokens": body.get("max_output_tokens"),
+    }
 
 
 def _build_headers(api_key: str) -> dict[str, str]:
@@ -123,10 +178,13 @@ def post_lehmus_responses_sync(
                 return data
 
             snippet = _sanitize_error_text(resp.text, api_key)
+            diag = summarize_request_diagnostics(body)
             if resp.status_code in {401, 403}:
                 raise LehmusApiError(
                     f"Lehmus AI authentication failed (HTTP {resp.status_code}). "
-                    "Verify LEHMUS_A4_API_KEY in .env."
+                    "Verify LEHMUS_A4_API_KEY in .env.",
+                    status_code=resp.status_code,
+                    diagnostics=diag,
                 )
 
             last_error = f"Lehmus AI returned HTTP {resp.status_code}: {snippet}"
@@ -134,7 +192,7 @@ def post_lehmus_responses_sync(
                 if retry_backoff_seconds > 0:
                     time.sleep(retry_backoff_seconds * attempt)
                 continue
-            raise LehmusApiError(last_error)
+            raise LehmusApiError(last_error, status_code=resp.status_code, diagnostics=diag)
 
         raise LehmusApiError(last_error)
     finally:
@@ -201,10 +259,13 @@ async def post_lehmus_responses_async(
                 return data
 
             snippet = _sanitize_error_text(resp.text, api_key)
+            diag = summarize_request_diagnostics(body)
             if resp.status_code in {401, 403}:
                 raise LehmusApiError(
                     f"Lehmus AI authentication failed (HTTP {resp.status_code}). "
-                    "Verify LEHMUS_A4_API_KEY in .env."
+                    "Verify LEHMUS_A4_API_KEY in .env.",
+                    status_code=resp.status_code,
+                    diagnostics=diag,
                 )
 
             last_error = f"Lehmus AI returned HTTP {resp.status_code}: {snippet}"
@@ -212,7 +273,7 @@ async def post_lehmus_responses_async(
                 if retry_backoff_seconds > 0:
                     await asyncio.sleep(retry_backoff_seconds * attempt)
                 continue
-            raise LehmusApiError(last_error)
+            raise LehmusApiError(last_error, status_code=resp.status_code, diagnostics=diag)
 
         raise LehmusApiError(last_error)
 
@@ -370,7 +431,30 @@ def _translate_contents(contents: list[types.Content]) -> list[dict[str, Any]]:
 
     if not input_items:
         input_items.append({"role": "user", "content": "Proceed according to system instructions."})
-    return input_items
+
+    # Coalesce consecutive plain text messages with the same role (for example
+    # multiple `user` transcript turns) so strict chat templates like Gemma
+    # never reject adjacent same-role turns with HTTP 400.
+    coalesced: list[dict[str, Any]] = []
+    for item in input_items:
+        if (
+            coalesced
+            and "role" in item
+            and "type" not in item
+            and "role" in coalesced[-1]
+            and "type" not in coalesced[-1]
+            and coalesced[-1]["role"] == item["role"]
+        ):
+            prev_text = str(coalesced[-1].get("content", ""))
+            next_text = str(item.get("content", ""))
+            merged = f"{prev_text}\n\n{next_text}".strip() if prev_text and next_text else (
+                prev_text or next_text
+            )
+            coalesced[-1] = {"role": item["role"], "content": merged}
+        else:
+            coalesced.append(item)
+
+    return coalesced
 
 
 def _parse_responses_payload(payload: dict[str, Any], fallback_model: str) -> LlmResponse:

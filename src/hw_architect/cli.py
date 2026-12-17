@@ -13,6 +13,7 @@ from google.adk.models.base_llm import BaseLlm
 
 from hw_architect import __version__
 from hw_architect.agents.pipeline import (
+    PipelinePhaseError,
     build_pre_loop_pipeline,
     build_verification_loop_pipeline,
     run_agent_phase,
@@ -21,7 +22,11 @@ from hw_architect.config import Settings, load_settings
 from hw_architect.guardrail import GuardrailServiceError, evaluate_input_guardrail
 from hw_architect.llm import LehmusApiError, LehmusResponsesLlm
 from hw_architect.output_writer import create_run_dir, write_output_bundle
-from hw_architect.schemas import GuardrailResultModel
+from hw_architect.schemas import (
+    CheckFindingModel,
+    GuardrailResultModel,
+    VerificationResultModel,
+)
 
 EXIT_OK = 0
 EXIT_GUARDRAIL_REFUSED = 2
@@ -141,6 +146,9 @@ def run_pipeline(
         "iteration": 0,
     }
 
+    def _log_event(line: str) -> None:
+        print(line, file=sys.stderr)
+
     # Stages 1 & 2 (SequentialAgent) + interactive HITL approval loop.
     pre_loop = build_pre_loop_pipeline(llm, catalog_path=active_settings.catalog_path)
     while True:
@@ -150,6 +158,7 @@ def run_pipeline(
                     pre_loop,
                     state,
                     "Generate the validated hardware specification and deterministic catalog BOM.",
+                    event_sink=_log_event,
                 )
             )
         except LehmusApiError as exc:
@@ -218,10 +227,65 @@ def run_pipeline(
                 state,
                 "Generate pin-accurate wiring, KiCad schematic, SVG preview, and MicroPython "
                 "firmware, then verify all electrical and firmware checks.",
+                event_sink=_log_event,
             )
         )
     except LehmusApiError as exc:
         print(f"Lehmus AI request failed during verification loop: {exc}", file=sys.stderr)
+        partial_state = exc.partial_state if isinstance(exc, PipelinePhaseError) else dict(state)
+        existing_ver = partial_state.get("verification_result")
+        prior_checks = (
+            list(existing_ver.get("checks", [])) if isinstance(existing_ver, dict) else []
+        )
+        prior_kicad = (
+            existing_ver.get("kicad_cli_status", "skipped_not_installed")
+            if isinstance(existing_ver, dict)
+            else "skipped_not_installed"
+        )
+        raw_iter = (
+            exc.iteration
+            if isinstance(exc, PipelinePhaseError)
+            else int(partial_state.get("iteration", 1) or 1)
+        )
+        clamped_iter = max(1, min(int(raw_iter), 3))
+        api_finding = CheckFindingModel(
+            code="ERR_API_FAILURE",
+            severity="error",
+            category="pipeline",
+            message=(
+                f"Pipeline aborted due to Lehmus AI API error on iteration {clamped_iter}: {exc}. "
+                "Any partial schematic or artifacts in this bundle are UNVERIFIED and MUST NOT "
+                "be physically built."
+            ),
+            component_ids=[],
+        ).model_dump()
+        partial_state["verification_result"] = VerificationResultModel(
+            passed=False,
+            retryable=False,
+            iteration=clamped_iter,
+            kicad_cli_status=prior_kicad,
+            checks=[CheckFindingModel.model_validate(c) for c in [*prior_checks, api_finding]],
+            summary=(
+                f"Pipeline aborted on iteration {clamped_iter}/3 due to Lehmus AI API error. "
+                "Partial artifacts preserved for diagnosis only (unverified / unsafe to build)."
+            ),
+        ).model_dump()
+        try:
+            written = write_output_bundle(
+                run_dir,
+                partial_state,
+                allowed_root=out_root,
+                catalog_path=active_settings.catalog_path,
+            )
+            print(
+                f"Partial diagnostic bundle preserved ({len(written)} files): {run_dir}",
+                file=sys.stderr,
+            )
+        except (OSError, ValueError) as write_exc:
+            print(
+                f"Failed to preserve partial bundle in '{run_dir}': {write_exc}",
+                file=sys.stderr,
+            )
         return EXIT_CONFIG_OR_API_ERROR
 
     # Write all 10 artifacts cleanly into run_dir.

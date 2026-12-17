@@ -104,5 +104,6 @@ def build_bom_agent(model: BaseLlm, *, catalog_path: Path | None = None) -> LlmA
         description="Selects compatible catalog components and computes a deterministic BOM.",
         model=model,
         instruction=_instruction,
+        include_contents="none",
         tools=[search_catalog_tool, get_component_details_tool, calculate_and_save_bom],
     )

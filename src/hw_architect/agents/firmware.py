@@ -62,9 +62,17 @@ def build_firmware_agent(model: BaseLlm, *, catalog_path: Path | None = None) ->
                 if c.get("severity") == "error" and c.get("category") == "firmware"
             ]
             if fw_errors:
+                prev_code = ctx.state.get("firmware_code")
+                prev_block = (
+                    "\nPrevious `firmware.py` that failed verification:\n"
+                    f"```python\n{prev_code}```\n"
+                    if isinstance(prev_code, str) and prev_code.strip()
+                    else ""
+                )
                 retry_block = (
                     "\nPREVIOUS FIRMWARE VERIFICATION ERRORS (MUST FIX):\n"
                     f"{json.dumps(fw_errors, indent=2)}\n"
+                    f"{prev_block}"
                 )
         return (
             "You are Agent 4 (Firmware Agent) in HW Architect.\n"
@@ -85,5 +93,6 @@ def build_firmware_agent(model: BaseLlm, *, catalog_path: Path | None = None) ->
         description="Generates syntax-checked starter MicroPython firmware matching wiring.json.",
         model=model,
         instruction=_instruction,
+        include_contents="none",
         tools=[get_firmware_context, validate_and_save_firmware],
     )

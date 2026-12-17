@@ -89,5 +89,6 @@ def build_architect_agent(model: BaseLlm) -> LlmAgent:
         description="Converts a plain-English hardware idea into a validated SpecModel.",
         model=model,
         instruction=_instruction,
+        include_contents="none",
         tools=[save_spec],
     )

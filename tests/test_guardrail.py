@@ -438,3 +438,54 @@ def test_llm_null_payloads_nullable_schema_and_content_translation_edge_cases() 
     assert translated[-2] == {"role": "user", "content": "follow-up"}
     assert translated[-1]["type"] == "function_call_output"
     assert translated[-1]["call_id"] == "call_2"
+
+
+def test_translate_contents_coalesces_consecutive_same_role_messages() -> None:
+    contents = [
+        types.Content(role="user", parts=[types.Part.from_text(text="first")]),
+        types.Content(role="model", parts=[types.Part.from_text(text="reply")]),
+        types.Content(role="user", parts=[types.Part.from_text(text="ctx 1")]),
+        types.Content(role="user", parts=[types.Part.from_text(text="ctx 2")]),
+        types.Content(role="user", parts=[types.Part.from_text(text="ctx 3")]),
+    ]
+    translated = _translate_contents(contents)
+    assert translated == [
+        {"role": "user", "content": "first"},
+        {"role": "assistant", "content": "reply"},
+        {"role": "user", "content": "ctx 1\n\nctx 2\n\nctx 3"},
+    ]
+
+
+def test_lehmus_http_400_attaches_sanitized_request_diagnostics() -> None:
+    def _error_400(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            text='{"error":{"code":"invalid_request_error","message":"Bad input"}}',
+        )
+
+    llm = LehmusResponsesLlm(
+        model="jwwqblcgkizlhxjjbkcp",
+        settings=_test_settings(max_retries=0),
+        retry_backoff_seconds=0.0,
+        http_transport=httpx.MockTransport(_error_400),
+    )
+    req = LlmRequest(
+        model="jwwqblcgkizlhxjjbkcp",
+        contents=[types.Content(role="user", parts=[types.Part.from_text(text="run")])],
+        config=types.GenerateContentConfig(
+            system_instruction="You are Agent 3 (Electronics / Wiring Agent) in HW Architect."
+        ),
+    )
+
+    async def _call() -> None:
+        async for _ in llm.generate_content_async(req):
+            pass
+
+    with pytest.raises(LehmusApiError) as exc_info:
+        asyncio.run(_call())
+    err = exc_info.value
+    assert err.status_code == 400
+    assert err.diagnostics["model"] == "jwwqblcgkizlhxjjbkcp"
+    assert "Agent 3" in err.diagnostics["agent_hint"]
+    assert err.diagnostics["input_sequence"] == ["user"]
+    assert "super-secret-test-key-999" not in str(err)

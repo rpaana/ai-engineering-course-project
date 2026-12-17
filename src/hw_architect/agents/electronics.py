@@ -13,9 +13,94 @@ from google.adk.tools import ToolContext
 from pydantic import ValidationError
 
 from hw_architect.schemas import WiringModel
-from hw_architect.tools.catalog_tools import add_support_component_to_bom
+from hw_architect.tools.catalog_tools import add_support_component_to_bom, load_catalog_index
 from hw_architect.tools.kicad_export import export_kicad_schematic, render_wiring_diagram
 from hw_architect.tools.wiring_tools import get_component_pinouts
+
+
+def _build_dynamic_wiring_guidance(
+    pinouts: dict[str, dict[str, Any]],
+    catalog_path: Path | None,
+) -> list[str]:
+    """Return BOM-specific wiring reminders only for components actually selected."""
+    guidance: list[str] = []
+    mcu_logic: float | None = None
+    module_logics: set[float] = set()
+    has_shifter = False
+    has_mosfet_load = False
+    has_relay = False
+
+    for cid, info in pinouts.items():
+        cat = str(info.get("category", ""))
+        logic_v = info.get("logic_voltage_v")
+        if cat == "mcu" and logic_v is not None:
+            mcu_logic = float(logic_v)
+        elif cat == "level_shifter":
+            has_shifter = True
+        elif logic_v is not None:
+            module_logics.add(float(logic_v))
+
+        pins = info.get("pins")
+        if "mosfet" in cid.lower() and isinstance(pins, list) and "GND_LOAD" in pins:
+            has_mosfet_load = True
+        if "relay" in cid.lower():
+            has_relay = True
+
+    catalog_index = load_catalog_index(catalog_path) if (
+        (mcu_logic is not None and any(v != mcu_logic for v in module_logics) and not has_shifter)
+        or has_mosfet_load
+    ) else {}
+
+    if mcu_logic is not None and any(v != mcu_logic for v in module_logics):
+        if not has_shifter:
+            shifter_ids = sorted(
+                cid
+                for cid, entry in catalog_index.items()
+                if str(entry.get("category", "")) == "level_shifter"
+            )
+            id_hint = f" with `{shifter_ids[0]}`" if shifter_ids else ""
+            guidance.append(
+                f"Mixed logic voltages detected ({mcu_logic}V MCU with "
+                f"{sorted(module_logics)}V module): call `add_support_component_tool`"
+                f"{id_hint} (do NOT guess IDs or bare resistors), connect `LV` to 3.3V, "
+                "`HV` to 5V, `GND` to GND, and use DIFFERENT `net_name` values on `LVx` "
+                "and `HVx` sides."
+            )
+        else:
+            guidance.append(
+                "Level shifter present in BOM: wire `LV` to 3.3V, `HV` to 5V, `GND` to GND, "
+                "pair each used `LVx` with its matching `HVx`, and use DIFFERENT `net_name` "
+                "values on the 3.3V and 5.0V sides."
+            )
+
+    if has_mosfet_load:
+        power_ids = sorted(
+            cid
+            for cid, entry in catalog_index.items()
+            if str(entry.get("category", "")) == "power"
+        )
+        power_hint = (
+            f"Use `{power_ids[0]}` (call `add_support_component_tool` with `{power_ids[0]}` "
+            "if not already in the BOM) so its `VOUT_5V` feeds ONLY the MOSFET `VIN` pin on "
+            "a dedicated `PUMP_5V` net (do NOT tie it to MCU `VBUS`/`VIN_5V`; share only `GND`)."
+            if power_ids
+            else "Power the MOSFET `VIN` pin from a dedicated external load rail rather than MCU "
+            "`VBUS`/`VIN_5V`, sharing only `GND`."
+        )
+        guidance.append(
+            "Switched MOSFET load module detected: if the specification requires a separate "
+            f"external pump/load power supply, do NOT wire MOSFET `VIN` to MCU `VBUS`/`VIN_5V`. "
+            f"{power_hint} Document external load wiring and flyback diode protection in `notes`."
+        )
+
+    if has_relay:
+        guidance.append(
+            "Relay module detected: wire coil power and control pins (`VCC`, `GND`, `IN`), "
+            "leave dry contacts (`COM`, `NO`, `NC`) unconnected in the schematic to isolate "
+            "the external load supply, and note flyback protection for inductive loads."
+        )
+
+    return guidance
 
 
 def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None) -> LlmAgent:
@@ -27,7 +112,12 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
         if not isinstance(bom, dict) or not bom.get("items"):
             return {"ok": False, "data": None, "errors": ["bom is missing from session state."]}
         component_ids = [item["component_id"] for item in bom["items"]]
-        return get_component_pinouts(component_ids, catalog_path=catalog_path)
+        res = get_component_pinouts(component_ids, catalog_path=catalog_path)
+        if res.get("ok") and isinstance(res.get("data"), dict):
+            guidance = _build_dynamic_wiring_guidance(res["data"], catalog_path)
+            if guidance:
+                res = {**res, "wiring_guidance": guidance}
+        return res
 
     def add_support_component_tool(component_id: str, tool_context: ToolContext) -> dict[str, Any]:
         """Add a bounded support part (`level_shifter`, `passive`, `power`) to `state["bom"]`."""
@@ -152,10 +242,8 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
                     "\nPREVIOUS VERIFICATION FAILED. Fix ALL electrical/KiCad errors below:\n"
                     f"{json.dumps(elec_errors, indent=2)}\n"
                     f"{prev_wiring_block}"
-                    "If ERR_LOGIC_VOLTAGE_MISMATCH occurred, call `add_support_component_tool` "
-                    "with `bss138-i2c-level-shifter-4ch` (if not already in the BOM) and route "
-                    "3.3V signals to LVx and 5V signals to HVx using DISTINCT net_name values "
-                    "on LV and HV sides.\n"
+                    "Call `get_bom_pinouts` and follow every item in `wiring_guidance` "
+                    "(use `add_support_component_tool` if a support component is needed).\n"
                 )
             else:
                 retry_block = (
@@ -169,25 +257,13 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
             "schematic and SVG preview.\n"
             "Rules:\n"
             "- First call `get_bom_pinouts` to inspect exact pin names, supply voltages, logic "
-            "voltages, required_pins, strapping_pins, and allowed I2C addresses.\n"
+            "voltages, required_pins, strapping_pins, allowed I2C addresses, and any BOM-specific "
+            "`wiring_guidance`. Follow every `wiring_guidance` item strictly.\n"
             "- Wire power, GND, and all required signal pins for every non-MCU BOM item.\n"
-            "- Match rail voltages strictly (`3V3` for 3.3V modules, `VIN_5V`/`VBUS` for 5V).\n"
-            "- If the specification requires a separate pump or external load supply and the "
-            "BOM includes `mosfet-switch-3v3-lowside`, do NOT wire `mosfet-switch-3v3-lowside.VIN` "
-            "to the MCU's `VBUS`/`VIN_5V` pin, and do NOT connect `usb-5v-power-rail.VOUT_5V` to "
-            "the MCU's `VBUS`/`VIN_5V` (the MCU uses its own USB port). Instead, wire "
-            "`usb-5v-power-rail.VOUT_5V` ONLY to `mosfet-switch-3v3-lowside.VIN` on a dedicated "
-            "`PUMP_5V` net (call `add_support_component_tool` with `usb-5v-power-rail` if not "
-            "already in the BOM), sharing only `GND` for common logic reference, and mention "
-            "external load wiring and flyback diode protection in `notes`.\n"
-            "- Never connect 5.0V logic directly to a 3.3V MCU pin. If the BOM mixes a 3.3V MCU "
-            "with any 5.0V logic module and no level shifter is in the BOM yet, call "
-            "`add_support_component_tool` with `bss138-i2c-level-shifter-4ch` (do NOT guess "
-            "other IDs or bare discrete resistors), connect `LV` to 3.3V, `HV` to 5V, `GND` to "
-            "GND, and always give the 3.3V side (`LVx`, e.g. `ECHO_3V3`) and 5.0V side (`HVx`, "
-            "e.g. `ECHO_5V`) DIFFERENT `net_name` values so KiCad labels do not short them.\n"
-            "- Avoid MCU strapping pins listed in `get_bom_pinouts` (e.g. ESP32 GPIO0, GPIO2, "
-            "GPIO5, GPIO12, GPIO15) when other GPIOs are free.\n"
+            "- Match rail voltages strictly (3.3V parts to 3.3V rails, 5V parts to 5V rails).\n"
+            "- Never connect mismatched logic voltages directly (such as 5.0V logic to a 3.3V "
+            "MCU); use a level shifter with distinct LV and HV `net_name` values.\n"
+            "- Avoid MCU `strapping_pins` from `get_bom_pinouts` when other GPIOs are free.\n"
             "- Include every I2C BOM module in `i2c_assignments` with unique hex addresses.\n"
             "- Call `save_wiring_and_export` with:\n"
             "  - `supply_rail_v`: 3.3 or 5.0\n"

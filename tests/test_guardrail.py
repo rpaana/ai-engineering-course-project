@@ -1,4 +1,4 @@
-"""Unit tests for M1-05 two-tier input guardrail and Lehmus ADK BaseLlm adapter."""
+"""Unit tests for the two-tier input guardrail and Lehmus ADK BaseLlm adapter."""
 
 from __future__ import annotations
 

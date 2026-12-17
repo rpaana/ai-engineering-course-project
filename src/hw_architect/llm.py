@@ -120,6 +120,54 @@ def extract_response_text(payload: dict[str, Any]) -> str:
     return "\n".join(parts).strip()
 
 
+def _process_http_response(
+    resp: httpx.Response,
+    body: dict[str, Any],
+    api_key: str,
+    *,
+    can_retry: bool,
+) -> tuple[dict[str, Any] | None, str]:
+    """Validate one Lehmus HTTP response; return `(data, '')` or `(None, retry_err)` or raise."""
+    if resp.status_code == 200:
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            raise LehmusApiError("Lehmus AI returned non-JSON HTTP 200 response.") from exc
+        if not isinstance(data, dict):
+            raise LehmusApiError("Lehmus AI returned unexpected non-object JSON payload.")
+        if data.get("error"):
+            err_snippet = _sanitize_error_text(str(data["error"]), api_key)
+            raise LehmusApiError(f"Lehmus AI returned an error payload: {err_snippet}")
+        return data, ""
+
+    snippet = _sanitize_error_text(resp.text, api_key)
+    diag = summarize_request_diagnostics(body)
+    if resp.status_code in {401, 403}:
+        raise LehmusApiError(
+            f"Lehmus AI authentication failed (HTTP {resp.status_code}). "
+            "Verify LEHMUS_A4_API_KEY in .env.",
+            status_code=resp.status_code,
+            diagnostics=diag,
+        )
+
+    last_error = f"Lehmus AI returned HTTP {resp.status_code}: {snippet}"
+    if resp.status_code in RETRYABLE_STATUS_CODES and can_retry:
+        return None, last_error
+    raise LehmusApiError(last_error, status_code=resp.status_code, diagnostics=diag)
+
+
+def _format_transport_error(exc: httpx.RequestError, settings: Settings) -> str:
+    if isinstance(exc, httpx.TimeoutException):
+        return (
+            f"Lehmus AI request timed out after {settings.http_timeout_seconds}s "
+            f"(verify University of Oulu network/VPN connectivity): {exc}"
+        )
+    return (
+        "Could not reach Lehmus AI endpoint (verify University of Oulu network/VPN "
+        f"and LEHMUS_BASE_URL): {exc}"
+    )
+
+
 def post_lehmus_responses_sync(
     body: dict[str, Any],
     settings: Settings,
@@ -140,59 +188,25 @@ def post_lehmus_responses_sync(
     owns_client = client is None
     active_client = client or httpx.Client(timeout=settings.http_timeout_seconds)
     try:
-        last_error: str = "Unknown Lehmus AI error."
+        last_error = "Unknown Lehmus AI error."
         for attempt in range(1, max_attempts + 1):
+            can_retry = attempt < max_attempts
             try:
                 resp = active_client.post(url, headers=headers, json=body)
-            except httpx.TimeoutException as exc:
-                last_error = (
-                    f"Lehmus AI request timed out after {settings.http_timeout_seconds}s "
-                    f"(verify University of Oulu network/VPN connectivity): {exc}"
-                )
-                if attempt < max_attempts:
-                    if retry_backoff_seconds > 0:
-                        time.sleep(retry_backoff_seconds * attempt)
-                    continue
-                raise LehmusApiError(_sanitize_error_text(last_error, api_key)) from exc
             except httpx.RequestError as exc:
-                last_error = (
-                    "Could not reach Lehmus AI endpoint (verify University of Oulu network/VPN "
-                    f"and LEHMUS_BASE_URL): {exc}"
-                )
-                if attempt < max_attempts:
+                last_error = _format_transport_error(exc, settings)
+                if can_retry:
                     if retry_backoff_seconds > 0:
                         time.sleep(retry_backoff_seconds * attempt)
                     continue
                 raise LehmusApiError(_sanitize_error_text(last_error, api_key)) from exc
 
-            if resp.status_code == 200:
-                try:
-                    data = resp.json()
-                except ValueError as exc:
-                    raise LehmusApiError("Lehmus AI returned non-JSON HTTP 200 response.") from exc
-                if not isinstance(data, dict):
-                    raise LehmusApiError("Lehmus AI returned unexpected non-object JSON payload.")
-                if data.get("error"):
-                    err_snippet = _sanitize_error_text(str(data["error"]), api_key)
-                    raise LehmusApiError(f"Lehmus AI returned an error payload: {err_snippet}")
+            data, retry_err = _process_http_response(resp, body, api_key, can_retry=can_retry)
+            if data is not None:
                 return data
-
-            snippet = _sanitize_error_text(resp.text, api_key)
-            diag = summarize_request_diagnostics(body)
-            if resp.status_code in {401, 403}:
-                raise LehmusApiError(
-                    f"Lehmus AI authentication failed (HTTP {resp.status_code}). "
-                    "Verify LEHMUS_A4_API_KEY in .env.",
-                    status_code=resp.status_code,
-                    diagnostics=diag,
-                )
-
-            last_error = f"Lehmus AI returned HTTP {resp.status_code}: {snippet}"
-            if resp.status_code in RETRYABLE_STATUS_CODES and attempt < max_attempts:
-                if retry_backoff_seconds > 0:
-                    time.sleep(retry_backoff_seconds * attempt)
-                continue
-            raise LehmusApiError(last_error, status_code=resp.status_code, diagnostics=diag)
+            last_error = retry_err
+            if retry_backoff_seconds > 0:
+                time.sleep(retry_backoff_seconds * attempt)
 
         raise LehmusApiError(last_error)
     finally:
@@ -223,57 +237,23 @@ async def post_lehmus_responses_async(
     ) as client:
         last_error = "Unknown Lehmus AI error."
         for attempt in range(1, max_attempts + 1):
+            can_retry = attempt < max_attempts
             try:
                 resp = await client.post(url, headers=headers, json=body)
-            except httpx.TimeoutException as exc:
-                last_error = (
-                    f"Lehmus AI request timed out after {settings.http_timeout_seconds}s "
-                    f"(verify University of Oulu network/VPN connectivity): {exc}"
-                )
-                if attempt < max_attempts:
-                    if retry_backoff_seconds > 0:
-                        await asyncio.sleep(retry_backoff_seconds * attempt)
-                    continue
-                raise LehmusApiError(_sanitize_error_text(last_error, api_key)) from exc
             except httpx.RequestError as exc:
-                last_error = (
-                    "Could not reach Lehmus AI endpoint (verify University of Oulu network/VPN "
-                    f"and LEHMUS_BASE_URL): {exc}"
-                )
-                if attempt < max_attempts:
+                last_error = _format_transport_error(exc, settings)
+                if can_retry:
                     if retry_backoff_seconds > 0:
                         await asyncio.sleep(retry_backoff_seconds * attempt)
                     continue
                 raise LehmusApiError(_sanitize_error_text(last_error, api_key)) from exc
 
-            if resp.status_code == 200:
-                try:
-                    data = resp.json()
-                except ValueError as exc:
-                    raise LehmusApiError("Lehmus AI returned non-JSON HTTP 200 response.") from exc
-                if not isinstance(data, dict):
-                    raise LehmusApiError("Lehmus AI returned unexpected non-object JSON payload.")
-                if data.get("error"):
-                    err_snippet = _sanitize_error_text(str(data["error"]), api_key)
-                    raise LehmusApiError(f"Lehmus AI returned an error payload: {err_snippet}")
+            data, retry_err = _process_http_response(resp, body, api_key, can_retry=can_retry)
+            if data is not None:
                 return data
-
-            snippet = _sanitize_error_text(resp.text, api_key)
-            diag = summarize_request_diagnostics(body)
-            if resp.status_code in {401, 403}:
-                raise LehmusApiError(
-                    f"Lehmus AI authentication failed (HTTP {resp.status_code}). "
-                    "Verify LEHMUS_A4_API_KEY in .env.",
-                    status_code=resp.status_code,
-                    diagnostics=diag,
-                )
-
-            last_error = f"Lehmus AI returned HTTP {resp.status_code}: {snippet}"
-            if resp.status_code in RETRYABLE_STATUS_CODES and attempt < max_attempts:
-                if retry_backoff_seconds > 0:
-                    await asyncio.sleep(retry_backoff_seconds * attempt)
-                continue
-            raise LehmusApiError(last_error, status_code=resp.status_code, diagnostics=diag)
+            last_error = retry_err
+            if retry_backoff_seconds > 0:
+                await asyncio.sleep(retry_backoff_seconds * attempt)
 
         raise LehmusApiError(last_error)
 

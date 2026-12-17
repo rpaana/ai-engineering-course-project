@@ -241,5 +241,5 @@ Fill in the tables below while executing the tests so the findings can be reused
 
 ### 6.5 Final Decision
 
-- **Selected option:** *(Option A / Option B / Option C)*
-- **Summary rationale:** *(2 to 4 sentences explaining the decision based on the measured numbers above.)*
+- **Selected option:** **Option C (Local Catalog Primary)**
+- **Summary rationale:** Initial Tier 1 developer onboarding hit external portal blockers on both candidate distributors (Mouser's developer portal crashed repeatedly while generating an API key, and DigiKey account creation stalled past a 1-hour window). Even when distributor APIs return unit pricing and stock, they lack structured pinout lists, exact 3.3V/5V logic compatibility metadata, and I2C address tables required by deterministic ERC, KiCad export, and MicroPython pin verification. Locking Option C keeps runtime execution 100% deterministic and reproducible in offline grading environments (which provide only `LEHMUS_A4_API_KEY`), backed by 30 datasheet-verified entries in `data/catalog.json` while retaining nullable live-sourcing fields in the BOM schema for future Hybrid Mode (Option B) extension.

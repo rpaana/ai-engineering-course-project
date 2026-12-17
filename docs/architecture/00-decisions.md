@@ -24,6 +24,7 @@ This document locks the core engineering decisions for **HW Architect** before i
 - **Revisit / Exit Criteria (Phase 5):**
   - If the Phase 5 spike obtains working credentials and reliable breakout matches, enable **Hybrid Mode (Option B)**: live distributor APIs enrich pricing, stock, SKUs, and datasheet/product URLs, while `data/catalog.json` remains the electrical/pinout authority and automatic offline fallback.
   - If portal/auth blockers or bare-IC query noise persist, lock **Option C (Local Catalog Primary)** and record the measured evidence in [live-store-test-plan.md](../live-store-test-plan.md) and the final project report.
+- **Final Outcome:** Locked **Option C (Local Catalog Primary)** for final submission. `data/catalog.json` was expanded to 30 datasheet-verified entries across 7 categories (`mcu`, `sensor`, `display`, `actuator`, `level_shifter`, `power`, `passive`), preserving nullable live-sourcing fields in `bom.json` and `bom.csv` while guaranteeing reproducible offline grading with only `LEHMUS_A4_API_KEY` (see [live-store-test-plan.md](../live-store-test-plan.md) Section 6.5).
 - **Rejected Alternatives:** Live-store-only runtime (Option A: high risk of broken grading runs and missing pinouts) and running a multi-hour API signup spike before building any agents (risks missing the Friday submission deadline).
 
 ---

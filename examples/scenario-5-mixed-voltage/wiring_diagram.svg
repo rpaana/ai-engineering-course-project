@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="564" viewBox="0 0 940 564" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="940" height="564" fill="#f8fafc"/>
+  <text x="40" y="34" font-size="19" font-weight="700" fill="#0f172a">HW Architect Wiring Preview (raspberry-pi-pico, 5.0V)</text>
+  <line x1="40" y1="56" x2="58" y2="56" stroke="#dc2626" stroke-width="3"/>
+  <text x="64" y="60" font-size="11" fill="#334155">5V</text>
+  <line x1="122" y1="56" x2="140" y2="56" stroke="#ea580c" stroke-width="3"/>
+  <text x="146" y="60" font-size="11" fill="#334155">3.3V</text>
+  <line x1="204" y1="56" x2="222" y2="56" stroke="#1e293b" stroke-width="3"/>
+  <text x="228" y="60" font-size="11" fill="#334155">GND</text>
+  <line x1="286" y1="56" x2="304" y2="56" stroke="#2563eb" stroke-width="3"/>
+  <text x="310" y="60" font-size="11" fill="#334155">I2C</text>
+  <line x1="368" y1="56" x2="386" y2="56" stroke="#16a34a" stroke-width="3"/>
+  <text x="392" y="60" font-size="11" fill="#334155">GPIO/PWM</text>
+  <line x1="480" y1="56" x2="498" y2="56" stroke="#7c3aed" stroke-width="3"/>
+  <text x="504" y="60" font-size="11" fill="#334155">ADC/SPI/UART</text>
+  <rect x="40" y="84" width="270" height="180" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="52" y="106" font-size="13" font-weight="700" fill="#0f172a">raspberry-pi-pico</text>
+  <text x="52" y="122" font-size="11" fill="#475569">mcu</text>
+  <text x="300" y="144" font-size="11" text-anchor="end" fill="#1e293b">VBUS</text>
+  <text x="300" y="168" font-size="11" text-anchor="end" fill="#1e293b">3V3</text>
+  <text x="300" y="192" font-size="11" text-anchor="end" fill="#1e293b">GND</text>
+  <text x="300" y="216" font-size="11" text-anchor="end" fill="#1e293b">GP14</text>
+  <text x="300" y="240" font-size="11" text-anchor="end" fill="#1e293b">GP15</text>
+  <rect x="610" y="84" width="270" height="156" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <text x="622" y="106" font-size="13" font-weight="700" fill="#0f172a">hc-sr04-ultrasonic-5v</text>
+  <text x="622" y="122" font-size="11" fill="#475569">sensor</text>
+  <text x="620" y="144" font-size="11" text-anchor="start" fill="#1e293b">VCC</text>
+  <text x="620" y="168" font-size="11" text-anchor="start" fill="#1e293b">GND</text>
+  <text x="620" y="192" font-size="11" text-anchor="start" fill="#1e293b">TRIG</text>
+  <text x="620" y="216" font-size="11" text-anchor="start" fill="#1e293b">ECHO</text>
+  <rect x="610" y="268" width="270" height="228" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <text x="622" y="290" font-size="13" font-weight="700" fill="#0f172a">bss138-i2c-level-shifter-4ch</text>
+  <text x="622" y="306" font-size="11" fill="#475569">level_shifter</text>
+  <text x="620" y="328" font-size="11" text-anchor="start" fill="#1e293b">HV</text>
+  <text x="620" y="352" font-size="11" text-anchor="start" fill="#1e293b">LV</text>
+  <text x="620" y="376" font-size="11" text-anchor="start" fill="#1e293b">GND</text>
+  <text x="620" y="400" font-size="11" text-anchor="start" fill="#1e293b">LV1</text>
+  <text x="620" y="424" font-size="11" text-anchor="start" fill="#1e293b">HV1</text>
+  <text x="620" y="448" font-size="11" text-anchor="start" fill="#1e293b">HV2</text>
+  <text x="620" y="472" font-size="11" text-anchor="start" fill="#1e293b">LV2</text>
+  <polyline points="310,140 345,140 345,140 610,140" fill="none" stroke="#dc2626" stroke-width="2" opacity="0.9"/>
+  <text x="349" y="137" font-size="10" font-weight="600" fill="#dc2626">VCC_5V</text>
+  <polyline points="310,140 370,140 370,324 610,324" fill="none" stroke="#dc2626" stroke-width="2" opacity="0.9"/>
+  <text x="374" y="229" font-size="10" font-weight="600" fill="#dc2626">VCC_5V</text>
+  <polyline points="310,164 396,164 396,348 610,348" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.9"/>
+  <text x="400" y="253" font-size="10" font-weight="600" fill="#ea580c">VCC_3V3</text>
+  <polyline points="310,188 421,188 421,164 610,164" fill="none" stroke="#1e293b" stroke-width="2" opacity="0.9"/>
+  <text x="425" y="173" font-size="10" font-weight="600" fill="#1e293b">GND</text>
+  <polyline points="310,188 447,188 447,372 610,372" fill="none" stroke="#1e293b" stroke-width="2" opacity="0.9"/>
+  <text x="451" y="277" font-size="10" font-weight="600" fill="#1e293b">GND</text>
+  <polyline points="310,212 472,212 472,396 610,396" fill="none" stroke="#16a34a" stroke-width="2" opacity="0.9"/>
+  <text x="476" y="301" font-size="10" font-weight="600" fill="#16a34a">TRIG_3V3</text>
+  <polyline points="610,420 498,420 498,188 610,188" fill="none" stroke="#16a34a" stroke-width="2" opacity="0.9"/>
+  <text x="502" y="301" font-size="10" font-weight="600" fill="#16a34a">TRIG_5V</text>
+  <polyline points="610,212 523,212 523,444 610,444" fill="none" stroke="#16a34a" stroke-width="2" opacity="0.9"/>
+  <text x="527" y="325" font-size="10" font-weight="600" fill="#16a34a">ECHO_5V</text>
+  <polyline points="610,468 549,468 549,236 310,236" fill="none" stroke="#16a34a" stroke-width="2" opacity="0.9"/>
+  <text x="553" y="349" font-size="10" font-weight="600" fill="#16a34a">ECHO_3V3</text>
+</svg>

@@ -1,0 +1,24 @@
+{
+  "project_title": "Indoor Temperature and Humidity Monitor",
+  "summary": "A USB-powered monitoring device that tracks temperature and humidity, displaying the data on an OLED and alerting the user via a buzzer.",
+  "power_source": "USB",
+  "supply_voltage_v": 5.0,
+  "max_supply_current_ma": 500.0,
+  "budget_eur": 35.0,
+  "required_interfaces": [
+    "I2C",
+    "GPIO"
+  ],
+  "preferred_mcu_features": [],
+  "functional_requirements": [
+    "Measure indoor temperature",
+    "Measure indoor humidity",
+    "Display readings on an OLED screen",
+    "Trigger a buzzer alert based on thresholds"
+  ],
+  "constraints": [
+    "Total cost must be under 35 EUR",
+    "USB-powered (max 500mA)"
+  ],
+  "revision_notes": null
+}

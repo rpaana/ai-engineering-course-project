@@ -1,0 +1,97 @@
+{
+  "mcu_id": "raspberry-pi-pico",
+  "supply_rail_v": 5.0,
+  "i2c_assignments": [],
+  "connections": [
+    {
+      "id": "C01",
+      "net_name": "VCC_5V",
+      "from_component": "raspberry-pi-pico",
+      "from_pin": "VBUS",
+      "to_component": "hc-sr04-ultrasonic-5v",
+      "to_pin": "VCC",
+      "signal_type": "power",
+      "notes": ""
+    },
+    {
+      "id": "C02",
+      "net_name": "VCC_5V",
+      "from_component": "raspberry-pi-pico",
+      "from_pin": "VBUS",
+      "to_component": "bss138-i2c-level-shifter-4ch",
+      "to_pin": "HV",
+      "signal_type": "power",
+      "notes": ""
+    },
+    {
+      "id": "C03",
+      "net_name": "VCC_3V3",
+      "from_component": "raspberry-pi-pico",
+      "from_pin": "3V3",
+      "to_component": "bss138-i2c-level-shifter-4ch",
+      "to_pin": "LV",
+      "signal_type": "power",
+      "notes": ""
+    },
+    {
+      "id": "C04",
+      "net_name": "GND",
+      "from_component": "raspberry-pi-pico",
+      "from_pin": "GND",
+      "to_component": "hc-sr04-ultrasonic-5v",
+      "to_pin": "GND",
+      "signal_type": "ground",
+      "notes": ""
+    },
+    {
+      "id": "C05",
+      "net_name": "GND",
+      "from_component": "raspberry-pi-pico",
+      "from_pin": "GND",
+      "to_component": "bss138-i2c-level-shifter-4ch",
+      "to_pin": "GND",
+      "signal_type": "ground",
+      "notes": ""
+    },
+    {
+      "id": "C06",
+      "net_name": "TRIG_3V3",
+      "from_component": "raspberry-pi-pico",
+      "from_pin": "GP14",
+      "to_component": "bss138-i2c-level-shifter-4ch",
+      "to_pin": "LV1",
+      "signal_type": "gpio",
+      "notes": ""
+    },
+    {
+      "id": "C07",
+      "net_name": "TRIG_5V",
+      "from_component": "bss138-i2c-level-shifter-4ch",
+      "from_pin": "HV1",
+      "to_component": "hc-sr04-ultrasonic-5v",
+      "to_pin": "TRIG",
+      "signal_type": "gpio",
+      "notes": ""
+    },
+    {
+      "id": "C08",
+      "net_name": "ECHO_5V",
+      "from_component": "hc-sr04-ultrasonic-5v",
+      "from_pin": "ECHO",
+      "to_component": "bss138-i2c-level-shifter-4ch",
+      "to_pin": "HV2",
+      "signal_type": "gpio",
+      "notes": ""
+    },
+    {
+      "id": "C09",
+      "net_name": "ECHO_3V3",
+      "from_component": "bss138-i2c-level-shifter-4ch",
+      "from_pin": "LV2",
+      "to_component": "raspberry-pi-pico",
+      "to_pin": "GP15",
+      "signal_type": "gpio",
+      "notes": ""
+    }
+  ]
+}

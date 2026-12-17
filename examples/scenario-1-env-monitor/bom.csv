@@ -1,0 +1,5 @@
+component_id,name,category,quantity,unit_price_eur,line_price_eur,max_current_ma,source,mpn,distributor_sku,in_stock,stock_qty,product_url,datasheet_url
+raspberry-pi-pico,Raspberry Pi Pico (RP2040),mcu,1,4.5,4.5,100.0,catalog,,,,,,
+bme280-i2c,BME280 Temperature/Humidity/Pressure Breakout,sensor,1,4.5,4.5,1.0,catalog,,,,,,
+ssd1306-oled-128x64,"SSD1306 0.96-inch OLED Display (128x64, I2C)",display,1,5.0,5.0,20.0,catalog,,,,,,
+active-buzzer-3v3,ADIY A149686 Active Buzzer Module,actuator,1,1.5,1.5,30.0,catalog,,,,,,

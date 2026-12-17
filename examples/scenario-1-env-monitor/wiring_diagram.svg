@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="652" viewBox="0 0 940 652" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="940" height="652" fill="#f8fafc"/>
+  <text x="40" y="34" font-size="19" font-weight="700" fill="#0f172a">HW Architect Wiring Preview (raspberry-pi-pico, 3.3V)</text>
+  <line x1="40" y1="56" x2="58" y2="56" stroke="#dc2626" stroke-width="3"/>
+  <text x="64" y="60" font-size="11" fill="#334155">5V</text>
+  <line x1="122" y1="56" x2="140" y2="56" stroke="#ea580c" stroke-width="3"/>
+  <text x="146" y="60" font-size="11" fill="#334155">3.3V</text>
+  <line x1="204" y1="56" x2="222" y2="56" stroke="#1e293b" stroke-width="3"/>
+  <text x="228" y="60" font-size="11" fill="#334155">GND</text>
+  <line x1="286" y1="56" x2="304" y2="56" stroke="#2563eb" stroke-width="3"/>
+  <text x="310" y="60" font-size="11" fill="#334155">I2C</text>
+  <line x1="368" y1="56" x2="386" y2="56" stroke="#16a34a" stroke-width="3"/>
+  <text x="392" y="60" font-size="11" fill="#334155">GPIO/PWM</text>
+  <line x1="480" y1="56" x2="498" y2="56" stroke="#7c3aed" stroke-width="3"/>
+  <text x="504" y="60" font-size="11" fill="#334155">ADC/SPI/UART</text>
+  <rect x="40" y="84" width="270" height="180" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="52" y="106" font-size="13" font-weight="700" fill="#0f172a">raspberry-pi-pico</text>
+  <text x="52" y="122" font-size="11" fill="#475569">mcu</text>
+  <text x="300" y="144" font-size="11" text-anchor="end" fill="#1e293b">3V3</text>
+  <text x="300" y="168" font-size="11" text-anchor="end" fill="#1e293b">GND</text>
+  <text x="300" y="192" font-size="11" text-anchor="end" fill="#1e293b">GP4</text>
+  <text x="300" y="216" font-size="11" text-anchor="end" fill="#1e293b">GP5</text>
+  <text x="300" y="240" font-size="11" text-anchor="end" fill="#1e293b">GP15</text>
+  <rect x="610" y="84" width="270" height="156" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <text x="622" y="106" font-size="13" font-weight="700" fill="#0f172a">bme280-i2c</text>
+  <text x="622" y="122" font-size="11" fill="#475569">I2C0 0x76</text>
+  <text x="620" y="144" font-size="11" text-anchor="start" fill="#1e293b">VCC</text>
+  <text x="620" y="168" font-size="11" text-anchor="start" fill="#1e293b">GND</text>
+  <text x="620" y="192" font-size="11" text-anchor="start" fill="#1e293b">SDA</text>
+  <text x="620" y="216" font-size="11" text-anchor="start" fill="#1e293b">SCL</text>
+  <rect x="610" y="268" width="270" height="156" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <text x="622" y="290" font-size="13" font-weight="700" fill="#0f172a">ssd1306-oled-128x64</text>
+  <text x="622" y="306" font-size="11" fill="#475569">I2C0 0x3C</text>
+  <text x="620" y="328" font-size="11" text-anchor="start" fill="#1e293b">VCC</text>
+  <text x="620" y="352" font-size="11" text-anchor="start" fill="#1e293b">GND</text>
+  <text x="620" y="376" font-size="11" text-anchor="start" fill="#1e293b">SDA</text>
+  <text x="620" y="400" font-size="11" text-anchor="start" fill="#1e293b">SCL</text>
+  <rect x="610" y="452" width="270" height="132" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <text x="622" y="474" font-size="13" font-weight="700" fill="#0f172a">active-buzzer-3v3</text>
+  <text x="622" y="490" font-size="11" fill="#475569">actuator</text>
+  <text x="620" y="512" font-size="11" text-anchor="start" fill="#1e293b">VCC</text>
+  <text x="620" y="536" font-size="11" text-anchor="start" fill="#1e293b">GND</text>
+  <text x="620" y="560" font-size="11" text-anchor="start" fill="#1e293b">SIG</text>
+  <polyline points="310,140 345,140 345,140 610,140" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.9"/>
+  <text x="349" y="137" font-size="10" font-weight="600" fill="#ea580c">VCC_3V3</text>
+  <polyline points="310,140 365,140 365,324 610,324" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.9"/>
+  <text x="369" y="229" font-size="10" font-weight="600" fill="#ea580c">VCC_3V3</text>
+  <polyline points="310,140 386,140 386,508 610,508" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.9"/>
+  <text x="390" y="321" font-size="10" font-weight="600" fill="#ea580c">VCC_3V3</text>
+  <polyline points="310,164 407,164 407,164 610,164" fill="none" stroke="#1e293b" stroke-width="2" opacity="0.9"/>
+  <text x="411" y="161" font-size="10" font-weight="600" fill="#1e293b">GND</text>
+  <polyline points="310,164 428,164 428,348 610,348" fill="none" stroke="#1e293b" stroke-width="2" opacity="0.9"/>
+  <text x="432" y="253" font-size="10" font-weight="600" fill="#1e293b">GND</text>
+  <polyline points="310,164 449,164 449,532 610,532" fill="none" stroke="#1e293b" stroke-width="2" opacity="0.9"/>
+  <text x="453" y="345" font-size="10" font-weight="600" fill="#1e293b">GND</text>
+  <polyline points="310,188 470,188 470,188 610,188" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.9"/>
+  <text x="474" y="185" font-size="10" font-weight="600" fill="#2563eb">I2C0_SDA</text>
+  <polyline points="310,188 491,188 491,372 610,372" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.9"/>
+  <text x="495" y="277" font-size="10" font-weight="600" fill="#2563eb">I2C0_SDA</text>
+  <polyline points="310,212 512,212 512,212 610,212" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.9"/>
+  <text x="516" y="209" font-size="10" font-weight="600" fill="#2563eb">I2C0_SCL</text>
+  <polyline points="310,212 533,212 533,396 610,396" fill="none" stroke="#2563eb" stroke-width="2" opacity="0.9"/>
+  <text x="537" y="301" font-size="10" font-weight="600" fill="#2563eb">I2C0_SCL</text>
+  <polyline points="310,236 554,236 554,556 610,556" fill="none" stroke="#16a34a" stroke-width="2" opacity="0.9"/>
+  <text x="558" y="393" font-size="10" font-weight="600" fill="#16a34a">BUZZER_SIG</text>
+</svg>

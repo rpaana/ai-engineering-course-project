@@ -827,3 +827,46 @@ def test_scenario_5_mixed_voltage_self_corrects_on_iteration_2_with_clean_histor
     assert ver["iteration"] == 2
     bom = json.loads((run_dir / "bom.json").read_text(encoding="utf-8"))
     assert any(item["component_id"] == "bss138-i2c-level-shifter-4ch" for item in bom["items"])
+
+
+def test_architecture_md_includes_external_load_and_flyback_notes_for_mosfet_or_relay() -> None:
+    from hw_architect.output_writer import _format_architecture_md
+    from hw_architect.schemas import BomModel
+
+    bom = BomModel.model_validate(
+        {
+            "selected_mcu_id": "raspberry-pi-pico",
+            "sourcing_mode": "catalog",
+            "items": [
+                {
+                    "component_id": "raspberry-pi-pico",
+                    "name": "Raspberry Pi Pico",
+                    "category": "mcu",
+                    "quantity": 1,
+                    "unit_price_eur": 4.5,
+                    "line_price_eur": 4.5,
+                    "max_current_ma": 100.0,
+                    "source": "catalog",
+                },
+                {
+                    "component_id": "mosfet-switch-3v3-lowside",
+                    "name": "MOSFET Switch Module",
+                    "category": "actuator",
+                    "quantity": 1,
+                    "unit_price_eur": 3.5,
+                    "line_price_eur": 3.5,
+                    "max_current_ma": 5.0,
+                    "source": "catalog",
+                },
+            ],
+            "total_price_eur": 8.0,
+            "total_peak_current_ma": 105.0,
+            "budget_eur": 30.0,
+            "within_budget": True,
+            "selection_rationale": "Pump controller.",
+        }
+    )
+    md = _format_architecture_md(None, bom, None)
+    assert "External Load & Protection Notes" in md
+    assert "flyback diode" in md.lower()
+    assert "mosfet-switch-3v3-lowside" in md

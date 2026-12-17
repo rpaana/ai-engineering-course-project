@@ -1101,11 +1101,12 @@ def test_erc_compound_unfixable_budget_plus_wiring_error_is_non_retryable(
 
 
 def test_any_committed_member2_fixtures_pass_erc_assertions() -> None:
-    """Automatically validate any Member 2 JSON fixtures present under tests/fixtures/."""
+    """Automatically validate all 5 Member 2 JSON fixtures present under tests/fixtures/."""
     fixtures_dir = REPO_ROOT / "tests" / "fixtures"
-    if not fixtures_dir.exists():
-        return
-    for fixture_file in sorted(fixtures_dir.glob("fixture_*.json")):
+    assert fixtures_dir.exists()
+    fixture_files = sorted(fixtures_dir.glob("fixture_*.json"))
+    assert len(fixture_files) == 5
+    for fixture_file in fixture_files:
         bundle = FixtureBundleModel.model_validate(
             json.loads(fixture_file.read_text(encoding="utf-8"))
         )
@@ -1117,7 +1118,47 @@ def test_any_committed_member2_fixtures_pass_erc_assertions() -> None:
         assert res["ok"] is True, f"{fixture_file.name}: {res['errors']}"
         assert res["data"]["passed"] is bundle.expected_passed, fixture_file.name
         actual_error_codes = _error_codes(res)
-        for expected_code in bundle.expected_error_codes:
-            assert expected_code in actual_error_codes, (
-                f"{fixture_file.name}: missing {expected_code} in {actual_error_codes}"
-            )
+        assert actual_error_codes == set(bundle.expected_error_codes), (
+            f"{fixture_file.name}: expected {bundle.expected_error_codes}, got {actual_error_codes}"
+        )
+
+
+def test_kicad_preserves_catalog_pin_numbers_hides_mcu_numbers_and_places_pwr_flag_compactly(
+    tmp_path: Path,
+) -> None:
+    """Verify KICAD-02 (catalog pin order + MCU hidden numbers) and KICAD-05 (compact PWR_FLAG)."""
+    fixture_01 = REPO_ROOT / "tests" / "fixtures" / "fixture_01_valid_monitor.json"
+    bundle = FixtureBundleModel.model_validate(json.loads(fixture_01.read_text(encoding="utf-8")))
+    sch_path = tmp_path / "fixture_01.kicad_sch"
+
+    res = export_kicad_schematic(
+        bundle.wiring.model_dump(),
+        bundle.bom.model_dump(),
+        str(sch_path),
+    )
+    assert res["ok"] is True
+    content = sch_path.read_text(encoding="utf-8")
+
+    # MCU hides synthetic sequential pin numbers while keeping functional pin names.
+    assert '(symbol "hw_architect:esp32-devkit-v1" (pin_numbers hide)' in content
+    # Breakout keeps visible catalog pin numbers matching physical connector order.
+    assert '(symbol "hw_architect:active-buzzer-3v3" (in_bom yes)' in content
+    buzzer_block = re.search(
+        r'\(symbol "active-buzzer-3v3_1_1"(.*?)\n      \)', content, re.DOTALL
+    )
+    assert buzzer_block is not None
+    # active-buzzer-3v3 pins in data/catalog.json are ["GND", "SIG", "VCC"] -> 1, 2, 3.
+    pin_nums = dict(
+        re.findall(
+            r'\(name "([^"]+)".*?\(number "([^"]+)"',
+            buzzer_block.group(1),
+        )
+    )
+    assert pin_nums == {"GND": "1", "SIG": "2", "VCC": "3"}
+
+    # PWR_FLAG is placed compactly below symbols without the old 180.34mm jump.
+    flag_match = re.search(
+        r'\(symbol \(lib_id "power:PWR_FLAG"\) \(at [-\d.]+ ([-\d.]+) 0\)', content
+    )
+    assert flag_match is not None
+    assert float(flag_match.group(1)) < 165.0

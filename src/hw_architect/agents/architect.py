@@ -68,6 +68,9 @@ def build_architect_agent(model: BaseLlm) -> LlmAgent:
             rev_block = (
                 f"{prev_block}"
                 f"\nLatest HITL User Revision Notes (MUST incorporate):\n{revision}\n"
+                "Regenerate `summary`, `budget_eur`, `functional_requirements`, and "
+                "`constraints` cleanly so no outdated MCU, sensor, or budget references "
+                "remain from the previous specification.\n"
             )
         return (
             "You are Agent 1 (System Architect) in HW Architect.\n"
@@ -79,6 +82,10 @@ def build_architect_agent(model: BaseLlm) -> LlmAgent:
             "constraints.\n"
             "- required_interfaces must be non-empty items from: "
             "I2C, SPI, UART, GPIO, ADC, PWM.\n"
+            "- Preserve every user-stated safety, budget, or power-isolation requirement (such as "
+            "a separate external pump/motor/load power supply) explicitly in `constraints`.\n"
+            "- Keep `summary` focused on functional goals and constraints; do NOT name a "
+            "specific MCU or sensor model in `summary` unless the user explicitly requested it.\n"
             "- Call `save_spec` once with all fields, then provide a brief 1-sentence summary.\n"
             f"\nUser Prompt:\n{prompt}\n"
             f"{rev_block}"

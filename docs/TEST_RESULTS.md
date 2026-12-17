@@ -164,7 +164,7 @@ The original notes in data/catalog.json remain unchanged.
 
 ## 6. Second testing round — latest main (17 December 2026)
 
-Scenarios 2, 5 and 8 were rerun against the updated main branch after Member 1's changes, without merging the separate Codex correction branch. Sections 1–5 preserve the first-round findings.
+Scenarios 2, 5, and an additional GPIO-conflict test case (Scenario 8) were rerun against the updated main branch after Member 1's changes, without merging the separate Codex correction branch. Sections 1–5 preserve the first-round findings.
 
 | Scenario | Second-round outcome | BOM cost | Iteration |
 |---|---|---:|---|
@@ -179,3 +179,5 @@ Scenarios 2, 5 and 8 were rerun against the updated main branch after Member 1's
 All three runs generated 10/10 artifacts with four KiCad warnings each and passed KiCad CLI ERC. HTTP 400 did not recur. BOM rationale remained outdated after support-component additions in scenarios 2 and 5.
 
 **Updated assessment:** Agent-level diagnostic logging is present (SYS-03), and a successful second verification iteration was demonstrated in scenario 2. Scenarios 5 and 8 passed on their first iteration, so correction based on verifier feedback was not demonstrated for those cases. The HTTP 400 root cause remains unconfirmed (SYS-01); intermediate-result preservation on API failure (SYS-02) and physical connector numbering (KICAD-02) remain unverified. Separate pump supply (HW-01) remains unresolved. No physical testing performed.
+
+**Subsequent repo updates (PR #13 and PR #14):** Selective export-error state fixes and 5 parametrized offline multi-iteration loop tests were added (`tests/test_verification_loop.py`), bringing the offline test suite to 91/91 passing tests. Three fresh live runs (Scenarios 1, 2 on iteration 2/3, and 5, all 0 Layer 1 warnings) were saved under `examples/`.

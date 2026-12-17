@@ -5,7 +5,7 @@ Instructions for AI coding agents working in this repository.
 ## 1. Core Collaboration Rules (Read First)
 
 1. **Stay strictly inside the user's requested task.** Only create or edit files directly needed for what the user asked. Do not refactor, reformat, or clean up unrelated files.
-2. **Never edit documentation unprompted.** Treat `README.md`, `docs/architecture.md`, `docs/architecture-fi.md`, `docs/live-store-test-plan.md`, and `docs/architecture/*.md` as read-only reference files unless the user explicitly asks to update a specific document.
+2. **Never edit documentation unprompted.** Treat `README.md`, `docs/TEST_RESULTS.md`, and `docs/architecture/*.md` as read-only reference files unless the user explicitly asks to update a specific document.
 3. **Report cross-area mismatches; do not fix them.** Two teammates split work across this repository (see [docs/architecture/00-decisions.md](docs/architecture/00-decisions.md) `ADR-08`): Member 1 owns all Python code and automated tests (`pyproject.toml`, `src/hw_architect/`, `tests/test_*.py`); Member 2 owns `data/catalog.json`, written ERC specifications and `tests/fixtures/*.json`, manual KiCad `.kicad_sch` verification, and hardware realism reviews. If you notice a compatibility issue, schema mismatch, or inconsistency between the user's work and another part of the repo, point it out clearly to the user and stop there. Do not edit files outside the user's scope to resolve it.
 4. **Explain before acting on non-trivial changes.** Before creating new top-level folders, restructuring files, adding dependencies, or changing an existing data schema, summarize your plan in a few sentences and wait for confirmation.
 5. **Follow frozen contracts and ADRs.** Treat [docs/architecture/01-shared-contracts-and-schemas.md](docs/architecture/01-shared-contracts-and-schemas.md) and [docs/architecture/00-decisions.md](docs/architecture/00-decisions.md) as the single source of truth. If a task requires changing a locked decision or schema field, ask the user instead of inventing an answer.
@@ -31,18 +31,15 @@ This repository implements **HW Architect** (`hw_architect`), a multi-agent engi
 
 Key reference files (read before assuming how the project works):
 
-- [README.md](README.md): high-level overview, pipeline diagram, and repository layout.
+- [README.md](README.md): high-level overview, pipeline diagram, CLI usage, and repository layout.
+- [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md): hardware verification and live system test findings.
 - [docs/architecture/00-decisions.md](docs/architecture/00-decisions.md): locked Architecture Decision Records (`ADR-01` to `ADR-08`).
 - [docs/architecture/01-shared-contracts-and-schemas.md](docs/architecture/01-shared-contracts-and-schemas.md): frozen JSON schemas, ADK state keys, tool signatures, and ERC codes.
 - [docs/architecture/02-agent-pipeline-and-cli.md](docs/architecture/02-agent-pipeline-and-cli.md): Member 1 AI/CLI subsystem specification.
 - [docs/architecture/03-catalog-erc-and-tools.md](docs/architecture/03-catalog-erc-and-tools.md): Member 2 catalog, two-layer ERC, KiCad export, and static firmware verification specification.
 - [docs/architecture/04-implementation-roadmap.md](docs/architecture/04-implementation-roadmap.md): phased execution plan and scope cut-line.
-- [docs/architecture/05-member-1-tasks-ai-software.md](docs/architecture/05-member-1-tasks-ai-software.md) and [docs/architecture/06-member-2-tasks-electronics.md](docs/architecture/06-member-2-tasks-electronics.md) ([FI](docs/architecture/06-member-2-tasks-electronics-fi.md)): per-member task checklists.
-- [docs/architecture.md](docs/architecture.md) and [docs/architecture-fi.md](docs/architecture-fi.md): high-level EN/FI architecture overviews.
-- [docs/live-store-test-plan.md](docs/live-store-test-plan.md): evaluation plan and Phase 5 test log for optional live store APIs.
-- [data/catalog.json](data/catalog.json): local component catalog.
-
-Check the current repository layout before running commands. If `pyproject.toml`, `src/`, or `tests/` do not exist yet, do not scaffold them unless the user asks.
+- [docs/architecture/05-live-store-test-plan.md](docs/architecture/05-live-store-test-plan.md): live store API evaluation and Option C decision record.
+- [data/catalog.json](data/catalog.json): local component catalog (30 datasheet-verified entries).
 
 ## 4. Protected Files and Data Contracts
 
@@ -57,7 +54,7 @@ Check the current repository layout before running commands. If `pyproject.toml`
 
 ## 5. Technical and Safety Boundaries (For Code Changes)
 
-When writing or updating Python code (once the package is scaffolded):
+When writing or updating Python code:
 
 - **Toolchain:** Python 3.12+ managed with `uv` (`pyproject.toml`, `uv run ...`), `ruff` for linting, and `pytest` for unit tests. Run relevant checks after code edits and report results honestly.
 - **Portability:** Never hardcode machine-specific or OS-specific absolute paths. Compute file paths relative to the repository or module (for example with `pathlib.Path`), and use relative links inside markdown files.

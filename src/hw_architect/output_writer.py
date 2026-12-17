@@ -278,7 +278,7 @@ def write_output_bundle(
 
     # 6. wiring.kicad_sch (preserve exporter output if present, else generate fallback)
     sch_path = _ensure_confined(resolved_run / "wiring.kicad_sch", resolved_run)
-    if not sch_path.exists():
+    if state.get("export_errors") or not sch_path.exists():
         if wiring and bom:
             res = export_kicad_schematic(
                 wiring.model_dump(),
@@ -301,7 +301,7 @@ def write_output_bundle(
 
     # 7. wiring_diagram.svg (preserve exporter output if present, else render fallback)
     svg_path = _ensure_confined(resolved_run / "wiring_diagram.svg", resolved_run)
-    if not svg_path.exists():
+    if state.get("export_errors") or not svg_path.exists():
         if wiring and bom:
             res_svg = render_wiring_diagram(
                 wiring.model_dump(),

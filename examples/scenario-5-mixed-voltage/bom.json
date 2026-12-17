@@ -1,0 +1,59 @@
+{
+  "selected_mcu_id": "raspberry-pi-pico",
+  "sourcing_mode": "catalog",
+  "items": [
+    {
+      "component_id": "raspberry-pi-pico",
+      "name": "Raspberry Pi Pico (RP2040)",
+      "category": "mcu",
+      "quantity": 1,
+      "unit_price_eur": 4.5,
+      "line_price_eur": 4.5,
+      "max_current_ma": 100.0,
+      "source": "catalog",
+      "mpn": null,
+      "distributor_sku": null,
+      "in_stock": null,
+      "stock_qty": null,
+      "product_url": null,
+      "datasheet_url": null
+    },
+    {
+      "component_id": "hc-sr04-ultrasonic-5v",
+      "name": "HC-SR04 Ultrasonic Distance Sensor",
+      "category": "sensor",
+      "quantity": 1,
+      "unit_price_eur": 3.0,
+      "line_price_eur": 3.0,
+      "max_current_ma": 20.0,
+      "source": "catalog",
+      "mpn": null,
+      "distributor_sku": null,
+      "in_stock": null,
+      "stock_qty": null,
+      "product_url": null,
+      "datasheet_url": null
+    },
+    {
+      "component_id": "bss138-i2c-level-shifter-4ch",
+      "name": "BSS138 4-Channel Bidirectional Logic Level Shifter",
+      "category": "level_shifter",
+      "quantity": 1,
+      "unit_price_eur": 2.0,
+      "line_price_eur": 2.0,
+      "max_current_ma": 5.0,
+      "source": "catalog",
+      "mpn": null,
+      "distributor_sku": null,
+      "in_stock": null,
+      "stock_qty": null,
+      "product_url": null,
+      "datasheet_url": null
+    }
+  ],
+  "total_price_eur": 9.5,
+  "total_peak_current_ma": 125.0,
+  "budget_eur": 25.0,
+  "within_budget": true,
+  "selection_rationale": "Selected Raspberry Pi Pico as required by the spec. Included HC-SR04 ultrasonic sensor for distance measurement. Added a BSS138 bidirectional logic level shifter to safely interface the 3.3V logic of the Pico with the 5V logic of the HC-SR04, fulfilling the functional requirement for level shifting. All components are modules, fitting the constraints and budget."
+}

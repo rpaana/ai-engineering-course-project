@@ -1,0 +1,5 @@
+component_id,name,category,quantity,unit_price_eur,line_price_eur,max_current_ma,source,mpn,distributor_sku,in_stock,stock_qty,product_url,datasheet_url
+raspberry-pi-pico,Raspberry Pi Pico (RP2040),mcu,1,4.5,4.5,100.0,catalog,,,,,,
+capacitive-soil-moisture-v12,Capacitive Soil Moisture Sensor V1.2,sensor,1,4.0,4.0,10.0,catalog,,,,,,
+mosfet-switch-3v3-lowside,DFRobot DFR0457 MOSFET High-Side Switch,actuator,1,5.0,5.0,10.0,catalog,,,,,,
+usb-5v-power-rail,USB-C 5V Power Rail Breakout,power,1,2.0,2.0,0.0,catalog,,,,,,

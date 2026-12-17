@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="604" viewBox="0 0 940 604" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="940" height="604" fill="#f8fafc"/>
+  <text x="40" y="34" font-size="19" font-weight="700" fill="#0f172a">HW Architect Wiring Preview (raspberry-pi-pico, 5.0V)</text>
+  <line x1="40" y1="56" x2="58" y2="56" stroke="#dc2626" stroke-width="3"/>
+  <text x="64" y="60" font-size="11" fill="#334155">5V</text>
+  <line x1="122" y1="56" x2="140" y2="56" stroke="#ea580c" stroke-width="3"/>
+  <text x="146" y="60" font-size="11" fill="#334155">3.3V</text>
+  <line x1="204" y1="56" x2="222" y2="56" stroke="#1e293b" stroke-width="3"/>
+  <text x="228" y="60" font-size="11" fill="#334155">GND</text>
+  <line x1="286" y1="56" x2="304" y2="56" stroke="#2563eb" stroke-width="3"/>
+  <text x="310" y="60" font-size="11" fill="#334155">I2C</text>
+  <line x1="368" y1="56" x2="386" y2="56" stroke="#16a34a" stroke-width="3"/>
+  <text x="392" y="60" font-size="11" fill="#334155">GPIO/PWM</text>
+  <line x1="480" y1="56" x2="498" y2="56" stroke="#7c3aed" stroke-width="3"/>
+  <text x="504" y="60" font-size="11" fill="#334155">ADC/SPI/UART</text>
+  <rect x="40" y="84" width="270" height="180" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="52" y="106" font-size="13" font-weight="700" fill="#0f172a">raspberry-pi-pico</text>
+  <text x="52" y="122" font-size="11" fill="#475569">mcu</text>
+  <text x="300" y="144" font-size="11" text-anchor="end" fill="#1e293b">VBUS</text>
+  <text x="300" y="168" font-size="11" text-anchor="end" fill="#1e293b">GND</text>
+  <text x="300" y="192" font-size="11" text-anchor="end" fill="#1e293b">3V3</text>
+  <text x="300" y="216" font-size="11" text-anchor="end" fill="#1e293b">GP26</text>
+  <text x="300" y="240" font-size="11" text-anchor="end" fill="#1e293b">GP15</text>
+  <rect x="610" y="84" width="270" height="132" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <text x="622" y="106" font-size="13" font-weight="700" fill="#0f172a">capacitive-soil-moisture-v12</text>
+  <text x="622" y="122" font-size="11" fill="#475569">sensor</text>
+  <text x="620" y="144" font-size="11" text-anchor="start" fill="#1e293b">VCC</text>
+  <text x="620" y="168" font-size="11" text-anchor="start" fill="#1e293b">GND</text>
+  <text x="620" y="192" font-size="11" text-anchor="start" fill="#1e293b">AOUT</text>
+  <rect x="610" y="244" width="270" height="156" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <text x="622" y="266" font-size="13" font-weight="700" fill="#0f172a">mosfet-switch-3v3-lowside</text>
+  <text x="622" y="282" font-size="11" fill="#475569">actuator</text>
+  <text x="620" y="304" font-size="11" text-anchor="start" fill="#1e293b">VIN</text>
+  <text x="620" y="328" font-size="11" text-anchor="start" fill="#1e293b">GND</text>
+  <text x="620" y="352" font-size="11" text-anchor="start" fill="#1e293b">GND_LOAD</text>
+  <text x="620" y="376" font-size="11" text-anchor="start" fill="#1e293b">SIG</text>
+  <rect x="610" y="428" width="270" height="108" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <text x="622" y="450" font-size="13" font-weight="700" fill="#0f172a">usb-5v-power-rail</text>
+  <text x="622" y="466" font-size="11" fill="#475569">power</text>
+  <text x="620" y="488" font-size="11" text-anchor="start" fill="#1e293b">VOUT_5V</text>
+  <text x="620" y="512" font-size="11" text-anchor="start" fill="#1e293b">GND</text>
+  <polyline points="610,484 345,484 345,140 310,140" fill="none" stroke="#dc2626" stroke-width="2" opacity="0.9"/>
+  <text x="349" y="309" font-size="10" font-weight="600" fill="#dc2626">VBUS_5V</text>
+  <polyline points="610,508 370,508 370,164 310,164" fill="none" stroke="#1e293b" stroke-width="2" opacity="0.9"/>
+  <text x="374" y="333" font-size="10" font-weight="600" fill="#1e293b">GND</text>
+  <polyline points="610,484 396,484 396,300 610,300" fill="none" stroke="#dc2626" stroke-width="2" opacity="0.9"/>
+  <text x="400" y="389" font-size="10" font-weight="600" fill="#dc2626">VBUS_5V</text>
+  <polyline points="610,508 421,508 421,324 610,324" fill="none" stroke="#1e293b" stroke-width="2" opacity="0.9"/>
+  <text x="425" y="413" font-size="10" font-weight="600" fill="#1e293b">GND</text>
+  <polyline points="610,508 447,508 447,348 610,348" fill="none" stroke="#1e293b" stroke-width="2" opacity="0.9"/>
+  <text x="451" y="425" font-size="10" font-weight="600" fill="#1e293b">GND</text>
+  <polyline points="310,188 472,188 472,140 610,140" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.9"/>
+  <text x="476" y="161" font-size="10" font-weight="600" fill="#ea580c">VCC_3V3</text>
+  <polyline points="310,164 498,164 498,164 610,164" fill="none" stroke="#1e293b" stroke-width="2" opacity="0.9"/>
+  <text x="502" y="161" font-size="10" font-weight="600" fill="#1e293b">GND</text>
+  <polyline points="610,188 523,188 523,212 310,212" fill="none" stroke="#7c3aed" stroke-width="2" opacity="0.9"/>
+  <text x="527" y="197" font-size="10" font-weight="600" fill="#7c3aed">SOIL_MOISTURE_ADC</text>
+  <polyline points="310,236 549,236 549,372 610,372" fill="none" stroke="#16a34a" stroke-width="2" opacity="0.9"/>
+  <text x="553" y="301" font-size="10" font-weight="600" fill="#16a34a">PUMP_CTRL</text>
+</svg>

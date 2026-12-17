@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "retryable": false,
+  "iteration": 2,
+  "max_iterations": 3,
+  "kicad_cli_status": "skipped_not_installed",
+  "checks": [
+    {
+      "code": "WARN_KICAD_CLI_SKIPPED",
+      "severity": "info",
+      "category": "kicad_cli",
+      "message": "kicad-cli is not installed; Layer 1 Python ERC and structural checks ran.",
+      "component_ids": []
+    }
+  ],
+  "summary": "Verification passed on iteration 2/3 with 0 warning(s).",
+  "safety_disclaimer": "AI-assisted starter design for low-voltage (3.3V/5V DC) prototypes only. A human engineer must inspect all wiring, power ratings, component datasheets, and firmware before applying power."
+}

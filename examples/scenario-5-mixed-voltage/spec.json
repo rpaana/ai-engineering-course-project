@@ -1,0 +1,25 @@
+{
+  "project_title": "USB Ultrasonic Distance Meter",
+  "summary": "A USB-powered distance measurement device utilizing an ultrasonic sensor and a microcontroller.",
+  "power_source": "USB 5V",
+  "supply_voltage_v": 5.0,
+  "max_supply_current_ma": 500.0,
+  "budget_eur": 25.0,
+  "required_interfaces": [
+    "GPIO"
+  ],
+  "preferred_mcu_features": [
+    "Raspberry Pi Pico"
+  ],
+  "functional_requirements": [
+    "Measure distance using ultrasonic pulses",
+    "Power the system via USB",
+    "Interface between 3.3V MCU and 5V sensor"
+  ],
+  "constraints": [
+    "Budget limit: 25 EUR",
+    "Must use Raspberry Pi Pico",
+    "Must use HC-SR04 sensor"
+  ],
+  "revision_notes": null
+}

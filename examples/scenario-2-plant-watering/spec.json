@@ -1,0 +1,26 @@
+{
+  "project_title": "Automated Plant Watering System",
+  "summary": "A USB-powered automated plant-watering system that monitors soil moisture via a capacitive sensor and triggers a 5V pump powered by an external supply.",
+  "power_source": "USB 5V",
+  "supply_voltage_v": 5.0,
+  "max_supply_current_ma": 500.0,
+  "budget_eur": 30.0,
+  "required_interfaces": [
+    "ADC",
+    "GPIO"
+  ],
+  "preferred_mcu_features": [
+    "ADC",
+    "GPIO"
+  ],
+  "functional_requirements": [
+    "Measure soil moisture using a capacitive sensor",
+    "Automate water pump activation based on moisture levels",
+    "Control pump via a MOSFET switch"
+  ],
+  "constraints": [
+    "Separate external power supply for the water pump to ensure power isolation.",
+    "Total budget must not exceed 30 EUR."
+  ],
+  "revision_notes": null
+}

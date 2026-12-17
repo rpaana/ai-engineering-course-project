@@ -88,10 +88,9 @@ Follow a strict **baseline-first** sequence across the 72-hour sprint:
 
 ---
 
-## 4. Thursday Afternoon Scope Cut-Line
+## 4. Final Delivery Status
 
-If behind schedule at **Thu Dec 17, 15:00**, protect the Friday 18:00 submission using these cuts in order:
-1. **Drop Phase 5 live-store code integration:** Keep `data/catalog.json` (Option C), document the initial Mouser/DigiKey signup failures and rationale cleanly in [05-live-store-test-plan.md](05-live-store-test-plan.md) and the report.
-2. **Trim non-essential catalog extras:** Keep 12 to 15 core components covering all 6 scenarios rather than 20+.
-3. **Keep core 4 ERC checks + `.kicad_sch` structural check:** Defer optional pin-capability warnings (`WARN_PIN_CAPABILITY`) if core voltage, current, conflict, connectivity, and firmware checks are solid.
-4. Never cut: 5-agent ADK orchestration, deterministic tool calls, passing unit tests, 6 scenario runs, `Final project report.docx`, and `AI Engineering - Agents.pptx`.
+All core milestones were completed ahead of submission:
+- **Catalog & deterministic verification:** Expanded `data/catalog.json` to 30 datasheet-verified components across 7 categories, implemented all 7 Layer 1 Python ERC check groups (including `WARN_PIN_CAPABILITY`) plus auto-detected Layer 2 `kicad-cli` ERC, and verified 91/91 offline `pytest` tests (including 5 invalid-circuit ERC fixtures and 5 offline multi-iteration loop tests) with zero `ruff` issues.
+- **Sourcing strategy:** Locked **Option C (Local Catalog Primary)** per [00-decisions.md](00-decisions.md) (`ADR-02`) and [05-live-store-test-plan.md](05-live-store-test-plan.md) based on distributor portal blockers, missing structured electrical metadata, and reviewer API-key overhead.
+- **Live verification & artifacts:** Completed two formal live testing rounds on Lehmus AI documented in [docs/TEST_RESULTS.md](../TEST_RESULTS.md), committed 3 verified 10-file bundles under `examples/`, and verified clean-clone reproducibility (`uv sync`, `ruff check`, `pytest`).

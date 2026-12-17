@@ -1,0 +1,139 @@
+{
+  "description": "Intentional GPIO25 conflict between DHT22 DATA and buzzer SIG, with buzzer ground omitted.",
+  "expected_passed": false,
+  "expected_error_codes": [
+    "ERR_GPIO_CONFLICT",
+    "ERR_UNCONNECTED_PIN"
+  ],
+  "spec": {
+    "project_title": "Conflicting alert monitor",
+    "summary": "Intentional GPIO25 conflict between DHT22 DATA and buzzer SIG, with buzzer ground omitted.",
+    "power_source": "USB 5V",
+    "supply_voltage_v": 5,
+    "max_supply_current_ma": 500,
+    "budget_eur": 50,
+    "required_interfaces": [
+      "GPIO"
+    ],
+    "preferred_mcu_features": [],
+    "functional_requirements": [
+      "Read temperature and humidity",
+      "Provide audible alert"
+    ],
+    "constraints": [
+      "Low-voltage DC only"
+    ],
+    "revision_notes": null
+  },
+  "bom": {
+    "selected_mcu_id": "esp32-devkit-v1",
+    "sourcing_mode": "catalog",
+    "items": [
+      {
+        "component_id": "esp32-devkit-v1",
+        "name": "ESP32 DevKit V1 (30-pin)",
+        "category": "mcu",
+        "quantity": 1,
+        "unit_price_eur": 8,
+        "line_price_eur": 8,
+        "max_current_ma": 240,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "dht22-gpio",
+        "name": "DHT22 Temperature/Humidity Module",
+        "category": "sensor",
+        "quantity": 1,
+        "unit_price_eur": 3.5,
+        "line_price_eur": 3.5,
+        "max_current_ma": 2.5,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "active-buzzer-3v3",
+        "name": "ADIY A149686 Active Buzzer Module",
+        "category": "actuator",
+        "quantity": 1,
+        "unit_price_eur": 1.5,
+        "line_price_eur": 1.5,
+        "max_current_ma": 30,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      }
+    ],
+    "total_price_eur": 13,
+    "total_peak_current_ma": 272.5,
+    "budget_eur": 50,
+    "within_budget": true,
+    "selection_rationale": "Catalog components selected to isolate the specified deterministic ERC scenario."
+  },
+  "wiring": {
+    "mcu_id": "esp32-devkit-v1",
+    "supply_rail_v": 3.3,
+    "i2c_assignments": [],
+    "connections": [
+      {
+        "id": "C01",
+        "net_name": "VCC_3V3",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "3V3",
+        "to_component": "dht22-gpio",
+        "to_pin": "VCC",
+        "signal_type": "power"
+      },
+      {
+        "id": "C02",
+        "net_name": "GND",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GND",
+        "to_component": "dht22-gpio",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C03",
+        "net_name": "DHT_DATA",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO25",
+        "to_component": "dht22-gpio",
+        "to_pin": "DATA",
+        "signal_type": "gpio"
+      },
+      {
+        "id": "C04",
+        "net_name": "VCC_3V3",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "3V3",
+        "to_component": "active-buzzer-3v3",
+        "to_pin": "VCC",
+        "signal_type": "power"
+      },
+      {
+        "id": "C05",
+        "net_name": "BUZZER_SIG",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO25",
+        "to_component": "active-buzzer-3v3",
+        "to_pin": "SIG",
+        "signal_type": "gpio"
+      }
+    ]
+  }
+}

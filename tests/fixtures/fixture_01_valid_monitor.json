@@ -1,0 +1,219 @@
+{
+  "description": "Valid ESP32 environmental monitor with BME280, SSD1306 and 3.3V active buzzer.",
+  "expected_passed": true,
+  "expected_error_codes": [],
+  "spec": {
+    "project_title": "Environmental monitor",
+    "summary": "Valid ESP32 environmental monitor with BME280, SSD1306 and 3.3V active buzzer.",
+    "power_source": "USB 5V",
+    "supply_voltage_v": 5,
+    "max_supply_current_ma": 500,
+    "budget_eur": 50,
+    "required_interfaces": [
+      "I2C",
+      "GPIO"
+    ],
+    "preferred_mcu_features": [],
+    "functional_requirements": [
+      "Measure temperature, humidity and pressure",
+      "Display readings",
+      "Provide audible alert"
+    ],
+    "constraints": [
+      "Low-voltage DC only"
+    ],
+    "revision_notes": null
+  },
+  "bom": {
+    "selected_mcu_id": "esp32-devkit-v1",
+    "sourcing_mode": "catalog",
+    "items": [
+      {
+        "component_id": "esp32-devkit-v1",
+        "name": "ESP32 DevKit V1 (30-pin)",
+        "category": "mcu",
+        "quantity": 1,
+        "unit_price_eur": 8,
+        "line_price_eur": 8,
+        "max_current_ma": 240,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "bme280-i2c",
+        "name": "BME280 Temperature/Humidity/Pressure Breakout",
+        "category": "sensor",
+        "quantity": 1,
+        "unit_price_eur": 4.5,
+        "line_price_eur": 4.5,
+        "max_current_ma": 1,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "ssd1306-oled-128x64",
+        "name": "SSD1306 0.96-inch OLED Display (128x64, I2C)",
+        "category": "display",
+        "quantity": 1,
+        "unit_price_eur": 5,
+        "line_price_eur": 5,
+        "max_current_ma": 20,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "active-buzzer-3v3",
+        "name": "ADIY A149686 Active Buzzer Module",
+        "category": "actuator",
+        "quantity": 1,
+        "unit_price_eur": 1.5,
+        "line_price_eur": 1.5,
+        "max_current_ma": 30,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      }
+    ],
+    "total_price_eur": 19,
+    "total_peak_current_ma": 291,
+    "budget_eur": 50,
+    "within_budget": true,
+    "selection_rationale": "Catalog components selected to isolate the specified deterministic ERC scenario."
+  },
+  "wiring": {
+    "mcu_id": "esp32-devkit-v1",
+    "supply_rail_v": 3.3,
+    "i2c_assignments": [
+      {
+        "component_id": "bme280-i2c",
+        "address": "0x76",
+        "bus": "I2C0"
+      },
+      {
+        "component_id": "ssd1306-oled-128x64",
+        "address": "0x3C",
+        "bus": "I2C0"
+      }
+    ],
+    "connections": [
+      {
+        "id": "C01",
+        "net_name": "VCC_3V3",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "3V3",
+        "to_component": "bme280-i2c",
+        "to_pin": "VCC",
+        "signal_type": "power"
+      },
+      {
+        "id": "C02",
+        "net_name": "GND",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GND",
+        "to_component": "bme280-i2c",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C03",
+        "net_name": "I2C0_SDA",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO21",
+        "to_component": "bme280-i2c",
+        "to_pin": "SDA",
+        "signal_type": "i2c"
+      },
+      {
+        "id": "C04",
+        "net_name": "I2C0_SCL",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO22",
+        "to_component": "bme280-i2c",
+        "to_pin": "SCL",
+        "signal_type": "i2c"
+      },
+      {
+        "id": "C05",
+        "net_name": "VCC_3V3",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "3V3",
+        "to_component": "ssd1306-oled-128x64",
+        "to_pin": "VCC",
+        "signal_type": "power"
+      },
+      {
+        "id": "C06",
+        "net_name": "GND",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GND",
+        "to_component": "ssd1306-oled-128x64",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C07",
+        "net_name": "I2C0_SDA",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO21",
+        "to_component": "ssd1306-oled-128x64",
+        "to_pin": "SDA",
+        "signal_type": "i2c"
+      },
+      {
+        "id": "C08",
+        "net_name": "I2C0_SCL",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO22",
+        "to_component": "ssd1306-oled-128x64",
+        "to_pin": "SCL",
+        "signal_type": "i2c"
+      },
+      {
+        "id": "C09",
+        "net_name": "VCC_3V3",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "3V3",
+        "to_component": "active-buzzer-3v3",
+        "to_pin": "VCC",
+        "signal_type": "power"
+      },
+      {
+        "id": "C10",
+        "net_name": "GND",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GND",
+        "to_component": "active-buzzer-3v3",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C11",
+        "net_name": "BUZZER_SIG",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO25",
+        "to_component": "active-buzzer-3v3",
+        "to_pin": "SIG",
+        "signal_type": "gpio"
+      }
+    ]
+  }
+}

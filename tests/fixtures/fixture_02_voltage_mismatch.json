@@ -1,0 +1,146 @@
+{
+  "description": "Intentional logic voltage mismatch between 5V HC-SR04 and 3.3V ESP32 without a level shifter.",
+  "expected_passed": false,
+  "expected_error_codes": [
+    "ERR_LOGIC_VOLTAGE_MISMATCH"
+  ],
+  "spec": {
+    "project_title": "Ultrasonic distance monitor",
+    "summary": "Intentional logic voltage mismatch between 5V HC-SR04 and 3.3V ESP32 without a level shifter.",
+    "power_source": "USB 5V",
+    "supply_voltage_v": 5,
+    "max_supply_current_ma": 500,
+    "budget_eur": 50,
+    "required_interfaces": [
+      "GPIO"
+    ],
+    "preferred_mcu_features": [],
+    "functional_requirements": [
+      "Measure distance using HC-SR04"
+    ],
+    "constraints": [
+      "Low-voltage DC only"
+    ],
+    "revision_notes": null
+  },
+  "bom": {
+    "selected_mcu_id": "esp32-devkit-v1",
+    "sourcing_mode": "catalog",
+    "items": [
+      {
+        "component_id": "esp32-devkit-v1",
+        "name": "ESP32 DevKit V1 (30-pin)",
+        "category": "mcu",
+        "quantity": 1,
+        "unit_price_eur": 8,
+        "line_price_eur": 8,
+        "max_current_ma": 240,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "hc-sr04-ultrasonic-5v",
+        "name": "HC-SR04 Ultrasonic Distance Sensor",
+        "category": "sensor",
+        "quantity": 1,
+        "unit_price_eur": 3,
+        "line_price_eur": 3,
+        "max_current_ma": 20,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      },
+      {
+        "component_id": "usb-5v-power-rail",
+        "name": "USB-C 5V Power Rail Breakout",
+        "category": "power",
+        "quantity": 1,
+        "unit_price_eur": 2,
+        "line_price_eur": 2,
+        "max_current_ma": 0,
+        "source": "catalog",
+        "mpn": null,
+        "distributor_sku": null,
+        "in_stock": null,
+        "stock_qty": null,
+        "product_url": null,
+        "datasheet_url": null
+      }
+    ],
+    "total_price_eur": 13,
+    "total_peak_current_ma": 260,
+    "budget_eur": 50,
+    "within_budget": true,
+    "selection_rationale": "Catalog components selected to isolate the specified deterministic ERC scenario."
+  },
+  "wiring": {
+    "mcu_id": "esp32-devkit-v1",
+    "supply_rail_v": 5,
+    "i2c_assignments": [],
+    "connections": [
+      {
+        "id": "C01",
+        "net_name": "VCC_5V",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "VOUT_5V",
+        "to_component": "esp32-devkit-v1",
+        "to_pin": "VIN_5V",
+        "signal_type": "power"
+      },
+      {
+        "id": "C02",
+        "net_name": "GND",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "GND",
+        "to_component": "esp32-devkit-v1",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C03",
+        "net_name": "VCC_5V",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "VOUT_5V",
+        "to_component": "hc-sr04-ultrasonic-5v",
+        "to_pin": "VCC",
+        "signal_type": "power"
+      },
+      {
+        "id": "C04",
+        "net_name": "GND",
+        "from_component": "usb-5v-power-rail",
+        "from_pin": "GND",
+        "to_component": "hc-sr04-ultrasonic-5v",
+        "to_pin": "GND",
+        "signal_type": "ground"
+      },
+      {
+        "id": "C05",
+        "net_name": "TRIG",
+        "from_component": "esp32-devkit-v1",
+        "from_pin": "GPIO17",
+        "to_component": "hc-sr04-ultrasonic-5v",
+        "to_pin": "TRIG",
+        "signal_type": "gpio"
+      },
+      {
+        "id": "C06",
+        "net_name": "ECHO",
+        "from_component": "hc-sr04-ultrasonic-5v",
+        "from_pin": "ECHO",
+        "to_component": "esp32-devkit-v1",
+        "to_pin": "GPIO16",
+        "signal_type": "gpio"
+      }
+    ]
+  }
+}

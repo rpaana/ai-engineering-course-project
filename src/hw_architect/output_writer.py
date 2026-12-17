@@ -151,6 +151,29 @@ def _format_architecture_md(
             )
         lines.append("")
 
+    if bom:
+        switched_actuators = [
+            item.component_id
+            for item in bom.items
+            if "relay" in item.component_id.lower() or "mosfet" in item.component_id.lower()
+        ]
+        if switched_actuators:
+            lines.append("## 4. External Load & Protection Notes\n")
+            lines.append(
+                "- **Separate Load Supply:** External load current (such as a pump or motor "
+                "switched via "
+                f"{', '.join(f'`{cid}`' for cid in switched_actuators)}) is excluded from the "
+                "MCU/control BOM peak current estimate and must be powered from a properly "
+                "sized separate low-voltage DC supply."
+            )
+            lines.append(
+                "- **Load Wiring & Flyback Protection:** Wire relay dry contacts (`COM`/`NO`/`NC`) "
+                "or MOSFET load terminals (`VOUT`/`GND_LOAD`) in series with the external load "
+                "supply, and place a reverse-biased flyback diode (for example 1N5819 or 1N4007) "
+                "across any inductive load such as a DC pump or solenoid."
+            )
+            lines.append("")
+
     return "\n".join(lines).rstrip() + "\n"
 
 

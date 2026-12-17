@@ -174,8 +174,22 @@ def _build_symbol_pins(
 
     pin_directions = entry.get("pin_directions") or {}
     category = str(entry.get("category", ""))
+    raw_pins = entry.get("pins")
+    catalog_pin_numbers: dict[str, str] = (
+        {str(p): str(i) for i, p in enumerate(raw_pins, start=1)}
+        if isinstance(raw_pins, list)
+        else {}
+    )
+    next_fallback_num = len(catalog_pin_numbers) + 1
     specs: list[_PinSpec] = []
-    pin_num = 1
+
+    def _pin_number(name: str) -> str:
+        nonlocal next_fallback_num
+        if name in catalog_pin_numbers:
+            return catalog_pin_numbers[name]
+        assigned = str(next_fallback_num)
+        next_fallback_num += 1
+        return assigned
 
     for idx, pname in enumerate(left_names):
         lib_y = _snap(half_h - (idx + 1) * GRID_MM)
@@ -187,7 +201,7 @@ def _build_symbol_pins(
         specs.append(
             _PinSpec(
                 name=pname,
-                number=str(pin_num),
+                number=_pin_number(pname),
                 side="left",
                 lib_x=_snap(-(half_w + PIN_LEN_MM)),
                 lib_y=lib_y,
@@ -195,7 +209,6 @@ def _build_symbol_pins(
                 electrical_type=etype,
             )
         )
-        pin_num += 1
 
     for idx, pname in enumerate(right_names):
         lib_y = _snap(half_h - (idx + 1) * GRID_MM)
@@ -207,7 +220,7 @@ def _build_symbol_pins(
         specs.append(
             _PinSpec(
                 name=pname,
-                number=str(pin_num),
+                number=_pin_number(pname),
                 side="right",
                 lib_x=_snap(half_w + PIN_LEN_MM),
                 lib_y=lib_y,
@@ -215,7 +228,6 @@ def _build_symbol_pins(
                 electrical_type=etype,
             )
         )
-        pin_num += 1
 
     return specs, half_w, half_h
 
@@ -227,13 +239,16 @@ def _render_lib_symbol(
     pins: list[_PinSpec],
     half_w: float,
     half_h: float,
+    *,
+    hide_pin_numbers: bool = False,
 ) -> str:
     safe_id = _esc_sexp(lib_id)
     # KiCad 8+ requires nested sub-symbol names WITHOUT the `library:` prefix.
     short_name = _esc_sexp(lib_id.split(":", 1)[-1])
     safe_name = _esc_sexp(display_name)
+    pin_num_clause = " (pin_numbers hide)" if hide_pin_numbers else ""
     lines = [
-        f'    (symbol "{safe_id}" (in_bom yes) (on_board yes)',
+        f'    (symbol "{safe_id}"{pin_num_clause} (in_bom yes) (on_board yes)',
         f'      (property "Reference" "{ref_prefix}" (at 0 {half_h + GRID_MM:.2f} 0)'
         " (effects (font (size 1.27 1.27))))",
         f'      (property "Value" "{safe_name}" (at 0 {-(half_h + GRID_MM):.2f} 0)'
@@ -498,7 +513,15 @@ def export_kicad_schematic(
 
         lib_id = f"hw_architect:{item.component_id}"
         lib_symbol_blocks.append(
-            _render_lib_symbol(lib_id, ref_prefix, item.name, pins, half_w, half_h)
+            _render_lib_symbol(
+                lib_id,
+                ref_prefix,
+                item.name,
+                pins,
+                half_w,
+                half_h,
+                hide_pin_numbers=is_mcu,
+            )
         )
         sym_layouts[item.component_id] = (pins, half_w, half_h, ref, lib_id, entry)
 
@@ -598,8 +621,8 @@ def export_kicad_schematic(
         )
         symbol_instance_blocks.append(sym_block)
 
-    # Place PWR_FLAG symbols cleanly below both MCU and module columns.
-    flag_y = _snap(max(mcu_bottom_y, right_cursor_y, 165.1) + 15.24)
+    # Place PWR_FLAG symbols cleanly just below both MCU and module columns.
+    flag_y = _snap(max(mcu_bottom_y, right_cursor_y) + 10.16)
     for idx, net in enumerate(pwr_flag_nets, start=1):
         fx = _snap(38.1 + (idx - 1) * 35.56)
         fy = flag_y

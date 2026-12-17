@@ -1,4 +1,4 @@
-"""Offline end-to-end tests for M1-06 agents, LoopAgent retries, HITL CLI, and output writer."""
+"""Offline end-to-end tests for ADK agents, LoopAgent retries, HITL CLI, and output writer."""
 
 from __future__ import annotations
 
@@ -37,6 +37,7 @@ from hw_architect.schemas import (
     GuardrailResultModel,
     VerificationResultModel,
 )
+from tests.helpers import make_conn
 
 EXPECTED_BUNDLE_FILES = {
     "spec.json",
@@ -71,105 +72,17 @@ OLED_ADDR = 0x3C
 """
 
 BASELINE_CONNECTIONS = [
-    {
-        "id": "C01",
-        "net_name": "VCC_3V3",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "3V3",
-        "to_component": "bme280-i2c",
-        "to_pin": "VCC",
-        "signal_type": "power",
-    },
-    {
-        "id": "C02",
-        "net_name": "GND",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "GND",
-        "to_component": "bme280-i2c",
-        "to_pin": "GND",
-        "signal_type": "ground",
-    },
-    {
-        "id": "C03",
-        "net_name": "I2C0_SCL",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "GPIO22",
-        "to_component": "bme280-i2c",
-        "to_pin": "SCL",
-        "signal_type": "i2c",
-    },
-    {
-        "id": "C04",
-        "net_name": "I2C0_SDA",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "GPIO21",
-        "to_component": "bme280-i2c",
-        "to_pin": "SDA",
-        "signal_type": "i2c",
-    },
-    {
-        "id": "C05",
-        "net_name": "VCC_3V3",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "3V3",
-        "to_component": "ssd1306-oled-128x64",
-        "to_pin": "VCC",
-        "signal_type": "power",
-    },
-    {
-        "id": "C06",
-        "net_name": "GND",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "GND",
-        "to_component": "ssd1306-oled-128x64",
-        "to_pin": "GND",
-        "signal_type": "ground",
-    },
-    {
-        "id": "C07",
-        "net_name": "I2C0_SCL",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "GPIO22",
-        "to_component": "ssd1306-oled-128x64",
-        "to_pin": "SCL",
-        "signal_type": "i2c",
-    },
-    {
-        "id": "C08",
-        "net_name": "I2C0_SDA",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "GPIO21",
-        "to_component": "ssd1306-oled-128x64",
-        "to_pin": "SDA",
-        "signal_type": "i2c",
-    },
-    {
-        "id": "C09",
-        "net_name": "VCC_3V3",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "3V3",
-        "to_component": "active-buzzer-3v3",
-        "to_pin": "VCC",
-        "signal_type": "power",
-    },
-    {
-        "id": "C10",
-        "net_name": "GND",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "GND",
-        "to_component": "active-buzzer-3v3",
-        "to_pin": "GND",
-        "signal_type": "ground",
-    },
-    {
-        "id": "C11",
-        "net_name": "BUZZER_SIG",
-        "from_component": "esp32-devkit-v1",
-        "from_pin": "GPIO13",
-        "to_component": "active-buzzer-3v3",
-        "to_pin": "SIG",
-        "signal_type": "gpio",
-    },
+    make_conn("C01", "VCC_3V3", "esp32-devkit-v1", "3V3", "bme280-i2c", "VCC", "power"),
+    make_conn("C02", "GND", "esp32-devkit-v1", "GND", "bme280-i2c", "GND", "ground"),
+    make_conn("C03", "I2C0_SCL", "esp32-devkit-v1", "GPIO22", "bme280-i2c", "SCL", "i2c"),
+    make_conn("C04", "I2C0_SDA", "esp32-devkit-v1", "GPIO21", "bme280-i2c", "SDA", "i2c"),
+    make_conn("C05", "VCC_3V3", "esp32-devkit-v1", "3V3", "ssd1306-oled-128x64", "VCC", "power"),
+    make_conn("C06", "GND", "esp32-devkit-v1", "GND", "ssd1306-oled-128x64", "GND", "ground"),
+    make_conn("C07", "I2C0_SCL", "esp32-devkit-v1", "GPIO22", "ssd1306-oled-128x64", "SCL", "i2c"),
+    make_conn("C08", "I2C0_SDA", "esp32-devkit-v1", "GPIO21", "ssd1306-oled-128x64", "SDA", "i2c"),
+    make_conn("C09", "VCC_3V3", "esp32-devkit-v1", "3V3", "active-buzzer-3v3", "VCC", "power"),
+    make_conn("C10", "GND", "esp32-devkit-v1", "GND", "active-buzzer-3v3", "GND", "ground"),
+    make_conn("C11", "BUZZER_SIG", "esp32-devkit-v1", "GPIO13", "active-buzzer-3v3", "SIG", "gpio"),
 ]
 
 BASELINE_I2C = [
@@ -702,20 +615,6 @@ def test_scenario_5_mixed_voltage_self_corrects_on_iteration_2_with_clean_histor
                             {"component_id": "bss138-i2c-level-shifter-4ch"},
                         )
                         return
-                    # Wire safely through BSS138 with distinct LV/HV net names.
-                    def _c(
-                        cid: str, net: str, fc: str, fp: str, tc: str, tp: str, st: str
-                    ) -> dict[str, str]:
-                        return {
-                            "id": cid,
-                            "net_name": net,
-                            "from_component": fc,
-                            "from_pin": fp,
-                            "to_component": tc,
-                            "to_pin": tp,
-                            "signal_type": st,
-                        }
-
                     pico = "raspberry-pi-pico"
                     hcsr = "hc-sr04-ultrasonic-5v"
                     ls = "bss138-i2c-level-shifter-4ch"
@@ -725,15 +624,15 @@ def test_scenario_5_mixed_voltage_self_corrects_on_iteration_2_with_clean_histor
                             "supply_rail_v": 5.0,
                             "i2c_assignments": [],
                             "connections": [
-                                _c("C01", "VCC_5V", pico, "VBUS", hcsr, "VCC", "power"),
-                                _c("C02", "GND", pico, "GND", hcsr, "GND", "ground"),
-                                _c("C03", "VCC_3V3", pico, "3V3", ls, "LV", "power"),
-                                _c("C04", "VCC_5V", pico, "VBUS", ls, "HV", "power"),
-                                _c("C05", "GND", pico, "GND", ls, "GND", "ground"),
-                                _c("C06", "TRIG_3V3", pico, "GP14", ls, "LV1", "gpio"),
-                                _c("C07", "TRIG_5V", ls, "HV1", hcsr, "TRIG", "gpio"),
-                                _c("C08", "ECHO_5V", hcsr, "ECHO", ls, "HV2", "gpio"),
-                                _c("C09", "ECHO_3V3", ls, "LV2", pico, "GP15", "gpio"),
+                                make_conn("C01", "VCC_5V", pico, "VBUS", hcsr, "VCC", "power"),
+                                make_conn("C02", "GND", pico, "GND", hcsr, "GND", "ground"),
+                                make_conn("C03", "VCC_3V3", pico, "3V3", ls, "LV", "power"),
+                                make_conn("C04", "VCC_5V", pico, "VBUS", ls, "HV", "power"),
+                                make_conn("C05", "GND", pico, "GND", ls, "GND", "ground"),
+                                make_conn("C06", "TRIG_3V3", pico, "GP14", ls, "LV1", "gpio"),
+                                make_conn("C07", "TRIG_5V", ls, "HV1", hcsr, "TRIG", "gpio"),
+                                make_conn("C08", "ECHO_5V", hcsr, "ECHO", ls, "HV2", "gpio"),
+                                make_conn("C09", "ECHO_3V3", ls, "LV2", pico, "GP15", "gpio"),
                             ],
                         },
                     )
@@ -749,42 +648,10 @@ def test_scenario_5_mixed_voltage_self_corrects_on_iteration_2_with_clean_histor
                         "supply_rail_v": 5.0,
                         "i2c_assignments": [],
                         "connections": [
-                            {
-                                "id": "C01",
-                                "net_name": "VCC_5V",
-                                "from_component": pico,
-                                "from_pin": "VBUS",
-                                "to_component": hcsr,
-                                "to_pin": "VCC",
-                                "signal_type": "power",
-                            },
-                            {
-                                "id": "C02",
-                                "net_name": "GND",
-                                "from_component": pico,
-                                "from_pin": "GND",
-                                "to_component": hcsr,
-                                "to_pin": "GND",
-                                "signal_type": "ground",
-                            },
-                            {
-                                "id": "C03",
-                                "net_name": "TRIG",
-                                "from_component": pico,
-                                "from_pin": "GP14",
-                                "to_component": hcsr,
-                                "to_pin": "TRIG",
-                                "signal_type": "gpio",
-                            },
-                            {
-                                "id": "C04",
-                                "net_name": "ECHO",
-                                "from_component": hcsr,
-                                "from_pin": "ECHO",
-                                "to_component": pico,
-                                "to_pin": "GP15",
-                                "signal_type": "gpio",
-                            },
+                            make_conn("C01", "VCC_5V", pico, "VBUS", hcsr, "VCC", "power"),
+                            make_conn("C02", "GND", pico, "GND", hcsr, "GND", "ground"),
+                            make_conn("C03", "TRIG", pico, "GP14", hcsr, "TRIG", "gpio"),
+                            make_conn("C04", "ECHO", hcsr, "ECHO", pico, "GP15", "gpio"),
                         ],
                     },
                 )
@@ -870,3 +737,22 @@ def test_architecture_md_includes_external_load_and_flyback_notes_for_mosfet_or_
     assert "External Load & Protection Notes" in md
     assert "flyback diode" in md.lower()
     assert "mosfet-switch-3v3-lowside" in md
+
+
+def test_dynamic_wiring_guidance_only_triggers_for_relevant_components() -> None:
+    from hw_architect.agents.electronics import _build_dynamic_wiring_guidance
+    from hw_architect.tools.wiring_tools import get_component_pinouts
+
+    # Plain 3.3V BOM receives no level-shifter, MOSFET, or relay noise.
+    plain = get_component_pinouts(["raspberry-pi-pico", "bme280-i2c"])["data"]
+    assert _build_dynamic_wiring_guidance(plain, None) == []
+
+    # Mixed 3.3V/5.0V BOM triggers dynamic level-shifter guidance with catalog ID.
+    mixed = get_component_pinouts(["raspberry-pi-pico", "hc-sr04-ultrasonic-5v"])["data"]
+    mixed_guidance = _build_dynamic_wiring_guidance(mixed, None)
+    assert any("bss138-i2c-level-shifter-4ch" in g for g in mixed_guidance)
+
+    # MOSFET switch BOM triggers dedicated power rail guidance with catalog ID.
+    mosfet = get_component_pinouts(["raspberry-pi-pico", "mosfet-switch-3v3-lowside"])["data"]
+    mosfet_guidance = _build_dynamic_wiring_guidance(mosfet, None)
+    assert any("usb-5v-power-rail" in g for g in mosfet_guidance)

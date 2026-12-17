@@ -191,43 +191,28 @@ def _build_symbol_pins(
         next_fallback_num += 1
         return assigned
 
-    for idx, pname in enumerate(left_names):
-        lib_y = _snap(half_h - (idx + 1) * GRID_MM)
-        net_name = pin_net_map.get((component_id, pname))
-        allow_pwr_out = net_name is None or net_name not in nets_with_power_out
-        etype = _infer_pin_direction(pname, category, pin_directions, allow_pwr_out)
-        if etype == "power_out" and net_name is not None:
-            nets_with_power_out.add(net_name)
-        specs.append(
-            _PinSpec(
-                name=pname,
-                number=_pin_number(pname),
-                side="left",
-                lib_x=_snap(-(half_w + PIN_LEN_MM)),
-                lib_y=lib_y,
-                angle=0,
-                electrical_type=etype,
+    for side, names, x_pos, angle in (
+        ("left", left_names, _snap(-(half_w + PIN_LEN_MM)), 0),
+        ("right", right_names, _snap(half_w + PIN_LEN_MM), 180),
+    ):
+        for idx, pname in enumerate(names):
+            lib_y = _snap(half_h - (idx + 1) * GRID_MM)
+            net_name = pin_net_map.get((component_id, pname))
+            allow_pwr_out = net_name is None or net_name not in nets_with_power_out
+            etype = _infer_pin_direction(pname, category, pin_directions, allow_pwr_out)
+            if etype == "power_out" and net_name is not None:
+                nets_with_power_out.add(net_name)
+            specs.append(
+                _PinSpec(
+                    name=pname,
+                    number=_pin_number(pname),
+                    side=side,
+                    lib_x=x_pos,
+                    lib_y=lib_y,
+                    angle=angle,
+                    electrical_type=etype,
+                )
             )
-        )
-
-    for idx, pname in enumerate(right_names):
-        lib_y = _snap(half_h - (idx + 1) * GRID_MM)
-        net_name = pin_net_map.get((component_id, pname))
-        allow_pwr_out = net_name is None or net_name not in nets_with_power_out
-        etype = _infer_pin_direction(pname, category, pin_directions, allow_pwr_out)
-        if etype == "power_out" and net_name is not None:
-            nets_with_power_out.add(net_name)
-        specs.append(
-            _PinSpec(
-                name=pname,
-                number=_pin_number(pname),
-                side="right",
-                lib_x=_snap(half_w + PIN_LEN_MM),
-                lib_y=lib_y,
-                angle=180,
-                electrical_type=etype,
-            )
-        )
 
     return specs, half_w, half_h
 

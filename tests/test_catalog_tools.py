@@ -1,4 +1,4 @@
-"""Unit tests for M1-03 catalog, BOM, and pinout deterministic tools."""
+"""Unit tests for deterministic catalog, BOM, and pinout tools."""
 
 from __future__ import annotations
 
@@ -14,117 +14,11 @@ from hw_architect.tools.catalog_tools import (
     search_catalog,
 )
 from hw_architect.tools.wiring_tools import get_component_pinouts
+from tests.helpers import CATALOG_TOOL_IDS, write_test_catalog
 
 
 def _write_extended_catalog(tmp_path: Path) -> Path:
-    """Create an isolated catalog with two MCUs, a dual-rail shifter, and a power rail."""
-    catalog = {
-        "schema_version": "0.1",
-        "notes": "Isolated test catalog",
-        "components": [
-            {
-                "id": "esp32-devkit-v1",
-                "name": "ESP32 DevKit V1 (30-pin)",
-                "category": "mcu",
-                "supply_voltage_v": [5.0],
-                "logic_voltage_v": 3.3,
-                "max_current_ma": 240.0,
-                "output_3v3_max_ma": 300.0,
-                "interface": "MCU",
-                "supported_buses": ["I2C", "SPI", "UART", "GPIO", "ADC", "PWM"],
-                "pins": {
-                    "power": ["VIN_5V", "3V3", "GND"],
-                    "i2c_default": {"sda": "GPIO21", "scl": "GPIO22"},
-                    "spi_default": {
-                        "mosi": "GPIO23",
-                        "miso": "GPIO19",
-                        "sck": "GPIO18",
-                        "cs": "GPIO5",
-                    },
-                    "gpio": ["GPIO4", "GPIO13", "GPIO16"],
-                },
-                "pin_directions": {
-                    "VIN_5V": "power_in",
-                    "3V3": "power_out",
-                    "GND": "power_in",
-                },
-                "price_eur": 8.50,
-                "micropython_hint": "from machine import Pin, I2C",
-            },
-            {
-                "id": "raspberry-pi-pico",
-                "name": "Raspberry Pi Pico (RP2040)",
-                "category": "mcu",
-                "supply_voltage_v": [5.0],
-                "logic_voltage_v": 3.3,
-                "max_current_ma": 100.0,
-                "output_3v3_max_ma": 300.0,
-                "interface": "MCU",
-                "supported_buses": ["I2C", "SPI", "UART", "GPIO", "ADC", "PWM"],
-                "pins": {
-                    "power": ["VBUS", "3V3", "GND"],
-                    "i2c_default": {"sda": "GP4", "scl": "GP5"},
-                    "spi_default": {
-                        "mosi": "GP19",
-                        "miso": "GP16",
-                        "sck": "GP18",
-                        "cs": "GP17",
-                    },
-                    "gpio": ["GP2", "GP3"],
-                },
-                "price_eur": 4.50,
-                "micropython_hint": "from machine import Pin, I2C",
-            },
-            {
-                "id": "bme280-i2c",
-                "name": "BME280 Breakout",
-                "category": "sensor",
-                "supply_voltage_v": [3.3],
-                "logic_voltage_v": 3.3,
-                "max_current_ma": 1.0,
-                "interface": "I2C",
-                "i2c_addresses": ["0x76", "0x77"],
-                "pins": ["VCC", "GND", "SCL", "SDA"],
-                "required_pins": ["VCC", "GND", "SCL", "SDA"],
-                "pin_directions": {
-                    "VCC": "power_in",
-                    "GND": "power_in",
-                    "SCL": "input",
-                    "SDA": "bidirectional",
-                },
-                "price_eur": 4.50,
-                "micropython_hint": "addr 0x76",
-            },
-            {
-                "id": "bss138-i2c-level-shifter-4ch",
-                "name": "BSS138 4-Channel Bidirectional Level Shifter",
-                "category": "level_shifter",
-                "supply_voltage_v": [3.3, 5.0],
-                "logic_voltage_v": None,
-                "max_current_ma": 2.0,
-                "interface": "LEVEL_SHIFT",
-                "pins": ["LV", "HV", "GND", "LV1", "HV1", "LV2", "HV2"],
-                "required_pins": ["LV", "HV", "GND"],
-                "price_eur": 1.50,
-                "micropython_hint": "Passive bidirectional shifter; no firmware config needed.",
-            },
-            {
-                "id": "heavy-power-rail",
-                "name": "High-Draw Test Power Module",
-                "category": "power",
-                "supply_voltage_v": [5.0],
-                "logic_voltage_v": None,
-                "max_current_ma": 200.0,
-                "interface": "POWER",
-                "pins": ["VOUT_5V", "GND"],
-                "price_eur": 1.00,
-                "micropython_hint": "Power only",
-            },
-        ],
-    }
-    path = tmp_path / "catalog.json"
-    path.write_text(json.dumps(catalog), encoding="utf-8")
-    return path
+    return write_test_catalog(tmp_path, CATALOG_TOOL_IDS)
 
 
 def test_search_catalog_filters_and_edge_cases(tmp_path: Path) -> None:

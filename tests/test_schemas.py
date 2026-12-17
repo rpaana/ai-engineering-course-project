@@ -1,4 +1,4 @@
-"""Unit tests for frozen Pydantic schemas and runtime configuration (M1-02)."""
+"""Unit tests for frozen Pydantic schemas and runtime configuration."""
 
 from __future__ import annotations
 

@@ -161,3 +161,21 @@ All six system scenarios were attempted and documented. Catalog and deterministi
 No physical hardware testing was performed. Successful software verification does not guarantee electrical safety or readiness for physical implementation. Generated schematics are module-level wiring guides, not PCB-ready designs.
 
 The original notes in data/catalog.json remain unchanged.
+
+## 6. Second testing round — latest main (17 December 2026)
+
+Scenarios 2, 5 and 8 were rerun against the updated main branch after Member 1's changes, without merging the separate Codex correction branch. Sections 1–5 preserve the first-round findings.
+
+| Scenario | Second-round outcome | BOM cost | Iteration |
+|---|---|---:|---|
+| 2 — Plant watering | Partial success | €15.50 | 2/3 |
+| 5 — Mixed-voltage correction | Passed with limitations | €9.50 | 1/3 |
+| 8 — GPIO conflict | Passed with limitations | €9.50 | 1/3 |
+
+- **Scenario 2:** Automatic retry demonstrated. A power module was added, but Pico VBUS and MOSFET VIN still share the same 5V rail (HW-01). External load wiring and protection remain undocumented in wiring.json.
+- **Scenario 5:** BSS138 level shifter added automatically, eliminating direct 5V GPIO connections. Level shifter suitability requires hardware validation. Firmware pin assignments match wiring; independent firmware syntax confirmation remains pending.
+- **Scenario 8:** GPIO conflict avoided by assigning DHT22 to GP15 and buzzer to GP14. Firmware matches wiring and switches off the buzzer on sensor errors. Unnecessary VBUS–VSYS connection identified; pull-up and buzzer polarity require verification.
+
+All three runs generated 10/10 artifacts with four KiCad warnings each and passed KiCad CLI ERC. HTTP 400 did not recur. BOM rationale remained outdated after support-component additions in scenarios 2 and 5.
+
+**Updated assessment:** Agent-level diagnostic logging is present (SYS-03), and a successful second verification iteration was demonstrated in scenario 2. Scenarios 5 and 8 passed on their first iteration, so correction based on verifier feedback was not demonstrated for those cases. The HTTP 400 root cause remains unconfirmed (SYS-01); intermediate-result preservation on API failure (SYS-02) and physical connector numbering (KICAD-02) remain unverified. Separate pump supply (HW-01) remains unresolved. No physical testing performed.

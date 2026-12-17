@@ -187,6 +187,12 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
         sch_path = run_dir / "wiring.kicad_sch"
         svg_path = run_dir / "wiring_diagram.svg"
 
+        # Keep the candidate wiring for ERC even when conflicting nets prevent export.
+        # Clear previous-iteration artifact paths so the verifier never checks stale files.
+        tool_context.state["wiring"] = wiring_dict
+        tool_context.state["kicad_sch_path"] = None
+        tool_context.state["svg_path"] = None
+
         sch_res = export_kicad_schematic(
             wiring_dict,
             bom,
@@ -195,6 +201,7 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
             catalog_path=catalog_path,
         )
         if not sch_res["ok"]:
+            tool_context.state["export_errors"] = list(sch_res["errors"])
             return sch_res
 
         svg_res = render_wiring_diagram(
@@ -204,9 +211,10 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
             allowed_root=run_dir,
         )
         if not svg_res["ok"]:
+            tool_context.state["export_errors"] = list(svg_res["errors"])
             return svg_res
 
-        tool_context.state["wiring"] = wiring_dict
+        tool_context.state["export_errors"] = []
         tool_context.state["kicad_sch_path"] = str(sch_path)
         tool_context.state["svg_path"] = str(svg_path)
         return {

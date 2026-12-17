@@ -38,7 +38,16 @@ class DeterministicVerifierAgent(BaseAgent):
         kicad_sch_path = state.get("kicad_sch_path")
         firmware_code = state.get("firmware_code")
 
-        checks: list[dict[str, Any]] = []
+        checks: list[dict[str, Any]] = [
+            CheckFindingModel(
+                code="ERR_KICAD_SYNTAX_OR_GEOMETRY",
+                severity="error",
+                category="kicad_geometry",
+                message=str(message),
+                component_ids=[],
+            ).model_dump()
+            for message in state.get("export_errors", [])
+        ]
         kicad_cli_status = "skipped_not_installed"
         erc_passed = False
         erc_retryable = True
@@ -115,6 +124,8 @@ class DeterministicVerifierAgent(BaseAgent):
                 f"Verification failed on iteration {iteration}/{self.max_iterations}: "
                 f"{len(error_checks)} error(s) ({codes_str})."
             )
+            if retryable and iteration == self.max_iterations:
+                summary += " Verification iteration limit reached. UNVERIFIED."
 
         result = VerificationResultModel(
             passed=passed,

@@ -48,6 +48,12 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
         )
         if res["ok"]:
             tool_context.state["bom"] = res["data"]
+            pinout_res = get_component_pinouts([component_id], catalog_path=catalog_path)
+            if pinout_res.get("ok") and isinstance(pinout_res.get("data"), dict):
+                res = {
+                    **res,
+                    "added_component_pinout": pinout_res["data"].get(component_id),
+                }
         return res
 
     def save_wiring_and_export(
@@ -135,12 +141,21 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
                 if c.get("severity") == "error" and c.get("category") != "firmware"
             ]
             if elec_errors:
+                prev_wiring = ctx.state.get("wiring")
+                prev_wiring_block = (
+                    f"\nPrevious Wiring (`wiring.json`) that failed verification:\n"
+                    f"{json.dumps(prev_wiring, indent=2)}\n"
+                    if isinstance(prev_wiring, dict)
+                    else ""
+                )
                 retry_block = (
                     "\nPREVIOUS VERIFICATION FAILED. Fix ALL electrical/KiCad errors below:\n"
                     f"{json.dumps(elec_errors, indent=2)}\n"
+                    f"{prev_wiring_block}"
                     "If ERR_LOGIC_VOLTAGE_MISMATCH occurred, call `add_support_component_tool` "
-                    "with `bss138-i2c-level-shifter-4ch` and route 3.3V signals to LVx and 5V "
-                    "signals to HVx using DISTINCT net_name values on LV and HV sides.\n"
+                    "with `bss138-i2c-level-shifter-4ch` (if not already in the BOM) and route "
+                    "3.3V signals to LVx and 5V signals to HVx using DISTINCT net_name values "
+                    "on LV and HV sides.\n"
                 )
             else:
                 retry_block = (
@@ -157,9 +172,12 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
             "voltages, required_pins, strapping_pins, and allowed I2C addresses.\n"
             "- Wire power, GND, and all required signal pins for every non-MCU BOM item.\n"
             "- Match rail voltages strictly (`3V3` for 3.3V modules, `VIN_5V`/`VBUS` for 5V).\n"
-            "- Never connect 5.0V logic directly to a 3.3V MCU pin; use a level shifter, and "
-            "always give the 3.3V side (`LVx`, e.g. `ECHO_3V3`) and 5.0V side (`HVx`, e.g. "
-            "`ECHO_5V`) DIFFERENT `net_name` values so KiCad labels do not short them together.\n"
+            "- Never connect 5.0V logic directly to a 3.3V MCU pin. If the BOM mixes a 3.3V MCU "
+            "with any 5.0V logic module and no level shifter is in the BOM yet, call "
+            "`add_support_component_tool` with `bss138-i2c-level-shifter-4ch` (do NOT guess "
+            "other IDs or bare discrete resistors), connect `LV` to 3.3V, `HV` to 5V, `GND` to "
+            "GND, and always give the 3.3V side (`LVx`, e.g. `ECHO_3V3`) and 5.0V side (`HVx`, "
+            "e.g. `ECHO_5V`) DIFFERENT `net_name` values so KiCad labels do not short them.\n"
             "- Avoid MCU strapping pins listed in `get_bom_pinouts` (e.g. ESP32 GPIO0, GPIO2, "
             "GPIO5, GPIO12, GPIO15) when other GPIOs are free.\n"
             "- Include every I2C BOM module in `i2c_assignments` with unique hex addresses.\n"
@@ -181,5 +199,6 @@ def build_electronics_agent(model: BaseLlm, *, catalog_path: Path | None = None)
         description="Assigns pins, resolves bus addresses, and exports wiring + KiCad + SVG.",
         model=model,
         instruction=_instruction,
+        include_contents="none",
         tools=[get_bom_pinouts, add_support_component_tool, save_wiring_and_export],
     )

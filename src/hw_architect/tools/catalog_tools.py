@@ -303,7 +303,14 @@ def add_support_component_to_bom(
 
     entry = index.get(component_id)
     if entry is None:
-        return _fail([f"Unknown component_id '{component_id}' in catalog."])
+        support_ids = sorted(
+            cid
+            for cid, item in index.items()
+            if str(item.get("category", "")) in ALLOWED_SUPPORT_CATEGORIES
+            and "manual review required" not in str(item.get("micropython_hint", "")).lower()
+        )
+        hint = f" Valid support IDs: {', '.join(support_ids)}." if support_ids else ""
+        return _fail([f"Unknown component_id '{component_id}' in catalog.{hint}"])
 
     category = str(entry.get("category", ""))
     if category not in ALLOWED_SUPPORT_CATEGORIES:

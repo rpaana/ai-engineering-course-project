@@ -33,7 +33,7 @@ The orchestration combines three patterns:
 Each run writes a self-contained folder (`outputs/<timestamp>_<slug>/`) with ten artifacts:
 
 1. `spec.json` and `architecture.md`: functional requirements, power budget, cost cap, and communication bus plan.
-2. `bom.json` and `bom.csv`: validated Bill of Materials selected from the 30-component local catalog (`data/catalog.json`, Option C finalized; nullable live-sourcing fields preserved in schema) with unit and total prices.
+2. `bom.json` and `bom.csv`: validated Bill of Materials selected from the 30-component datasheet-verified local catalog (`data/catalog.json`) with unit and total prices.
 3. `wiring.json`, `wiring.kicad_sch`, and `wiring_diagram.svg`: pin-to-pin connection netlist, a self-contained KiCad 8+ schematic with embedded `lib_symbols`, and an instant SVG preview.
 4. `firmware.py`: MicroPython starter firmware targeting the exact wired pins and bus addresses (validated statically via `ast.parse()`, never executed).
 5. `verification_result.json` and `verification_report.md`: independent audit summarizing two-layer electrical checks (deterministic Python ERC + auto-detected `kicad-cli`), budget compliance, firmware-to-wiring alignment, and a physical safety disclaimer.
@@ -106,7 +106,6 @@ Three verified 10-file bundles generated live against Lehmus AI are included und
 - [Hardware Verification and System Test Results](TEST_RESULTS.md)
 - [System Architecture & Plan (English)](docs/architecture.md)
 - [Järjestelmäarkkitehtuuri ja suunnitelma (Suomi)](docs/architecture-fi.md)
-- [Live Store API Evaluation Plan & Option C Decision](docs/live-store-test-plan.md)
 - [Datasheet-Verified Component Catalog (30 components, 7 categories)](data/catalog.json)
 
 ### Detailed Specifications & Task Breakdown (`docs/architecture/`)
@@ -134,7 +133,6 @@ Three verified 10-file bundles generated live against Lehmus AI are included und
 ├── docs/
 │   ├── architecture.md
 │   ├── architecture-fi.md
-│   ├── live-store-test-plan.md
 │   └── architecture/                 # ADRs, frozen schemas, roadmap, and member tasks
 ├── src/hw_architect/
 │   ├── __init__.py

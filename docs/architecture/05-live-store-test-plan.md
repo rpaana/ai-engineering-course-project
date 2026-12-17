@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-The baseline design in [architecture.md](architecture.md) and [docs/architecture/00-decisions.md](architecture/00-decisions.md) (`ADR-02`) uses a local file (`data/catalog.json`) as the deterministic runtime backbone for Phases 1 through 4. This plan defines the structured, time-boxed evaluation (scheduled for **Phase 5** after the core 5-agent local pipeline passes end-to-end) to test whether the Component / BOM Agent can enrich or source components via live electronics distributor APIs alongside `data/catalog.json`.
+The baseline design in [README.md](../../README.md) and [00-decisions.md](00-decisions.md) (`ADR-02`) uses a local file (`data/catalog.json`) as the deterministic runtime backbone for Phases 1 through 4. This plan defines the structured, time-boxed evaluation (scheduled for **Phase 5** after the core 5-agent local pipeline passes end-to-end) to test whether the Component / BOM Agent can enrich or source components via live electronics distributor APIs alongside `data/catalog.json`.
 
 Specifically, the evaluation tests two separate questions:
 
@@ -86,7 +86,7 @@ Fields that a store API does not provide must remain `null` rather than being in
 
 ### Stage 2: Standardized Benchmark Query Suite
 
-**Goal:** Measure search precision and noise across the exact component types required by the prototype scenarios in [architecture.md](architecture.md).
+**Goal:** Measure search precision and noise across the exact component types required by the prototype scenarios.
 
 Run the following 8 queries against Mouser and DigiKey (retrieving the top 10 results per query, filtered to in-stock and MOQ = 1 where the API supports it):
 
@@ -147,7 +147,7 @@ search_live_store(
 ) -> list[dict]
 ```
 
-Run 3 prompt trials from [architecture.md](architecture.md) (BOM stage only):
+Run 3 representative prototype prompt trials (BOM stage only):
 
 1. **Standard monitor:** USB indoor temperature/humidity monitor with OLED display and buzzer under 35 euros.
 2. **Tight budget:** Same concept capped at 18 euros (checks whether the agent checks real prices and substitutes cheaper components).
@@ -196,7 +196,7 @@ Fill in the tables below while executing the tests so the findings can be reused
 
 ### 6.1 Store Smoke Test Summary
 
-> **Initial Stage 1 Attempt Notes (Prior to Spec Freeze):** An initial onboarding attempt against Tier 1 distributors encountered external portal blockers: Mouser's developer portal crashed repeatedly while trying to generate an API key, and DigiKey developer account creation stalled across a 1-hour attempt. Per [ADR-02](architecture/00-decisions.md), the team is building the deterministic `data/catalog.json` pipeline first and scheduled a strictly time-boxed (1 to 2 hour) Roadmap Phase 5 retry spike (including Tier 2 TME / Farnell if needed) to settle Option B (Hybrid) vs. Option C (Local Catalog Primary).
+> **Initial Stage 1 Attempt Notes (Prior to Spec Freeze):** An initial onboarding attempt against Tier 1 distributors encountered external portal blockers: Mouser's developer portal crashed repeatedly while trying to generate an API key, and DigiKey developer account creation stalled across a 1-hour attempt. Per [ADR-02](00-decisions.md), the team is building the deterministic `data/catalog.json` pipeline first and scheduled a strictly time-boxed (1 to 2 hour) Roadmap Phase 5 retry spike (including Tier 2 TME / Farnell if needed) to settle Option B (Hybrid) vs. Option C (Local Catalog Primary).
 
 | Store | Auth Setup Time | Avg Latency (ms) | Native EUR Pricing | Rate Limit Hit? | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |

@@ -49,7 +49,7 @@ Follow a strict **baseline-first** sequence across the 72-hour sprint:
 
 ### Phase 0: Contract Freeze (Tue Dec 15 Afternoon)
 - **Owners:** Member 1 + Member 2
-- **Actions:** Review `docs/architecture/00-decisions.md` through `06-member-2-tasks-electronics*.md`; confirm `catalog.json` schema, ERC codes, and work split.
+- **Actions:** Review `docs/architecture/00-decisions.md` through `04-implementation-roadmap.md`; confirm `catalog.json` schema, ERC codes, and work split.
 - **Exit Gate:** Both members agree on [01-shared-contracts-and-schemas.md](01-shared-contracts-and-schemas.md). No silent schema edits afterward.
 
 ### Phase 1: Scaffold & Lehmus Smoke Test (Tue Dec 15 Evening)
@@ -74,10 +74,10 @@ Follow a strict **baseline-first** sequence across the 72-hour sprint:
 
 ### Phase 5: 6-Scenario Verification & Time-Boxed Live-Store Spike (Thu Dec 17 Afternoon)
 - **Both (`M1-07`, `M2-05`):**
-  1. Run all 6 concrete scenarios from [architecture.md](../architecture.md), inspect outputs, and commit curated bundles in `examples/`.
+  1. Run all 6 concrete scenarios, inspect outputs, and commit curated bundles in `examples/`.
   2. Execute a **strictly time-boxed 1 to 2 hour Live Store API retry spike** (Mouser/DigiKey or Tier 2 TME/Farnell):
-     - If working API credentials succeed, wire optional `store_client.py` (`--live-store`) into the BOM Agent as **Hybrid Mode (Option B)** and fill Section 6 of [live-store-test-plan.md](../live-store-test-plan.md).
-     - If portal/auth blockers or bare-IC noise prevent reliable integration within 2 hours, stop immediately, log measured outcomes in [live-store-test-plan.md](../live-store-test-plan.md), and lock **Option C (Local Catalog Primary)** in [00-decisions.md](00-decisions.md).
+     - If working API credentials succeed, wire optional `store_client.py` (`--live-store`) into the BOM Agent as **Hybrid Mode (Option B)** and fill Section 6 of [05-live-store-test-plan.md](05-live-store-test-plan.md).
+     - If portal/auth blockers or bare-IC noise prevent reliable integration within 2 hours, stop immediately, log measured outcomes in [05-live-store-test-plan.md](05-live-store-test-plan.md), and lock **Option C (Local Catalog Primary)** in [00-decisions.md](00-decisions.md).
 
 ### Phase 6: Report, Slides, Clean-Clone Audit & Submit (Fri Dec 18 Morning to 16:00)
 - **Both (`M1-08`, `M2-06`):**
@@ -91,7 +91,7 @@ Follow a strict **baseline-first** sequence across the 72-hour sprint:
 ## 4. Thursday Afternoon Scope Cut-Line
 
 If behind schedule at **Thu Dec 17, 15:00**, protect the Friday 18:00 submission using these cuts in order:
-1. **Drop Phase 5 live-store code integration:** Keep `data/catalog.json` (Option C), document the initial Mouser/DigiKey signup failures and rationale cleanly in [live-store-test-plan.md](../live-store-test-plan.md) and the report.
+1. **Drop Phase 5 live-store code integration:** Keep `data/catalog.json` (Option C), document the initial Mouser/DigiKey signup failures and rationale cleanly in [05-live-store-test-plan.md](05-live-store-test-plan.md) and the report.
 2. **Trim non-essential catalog extras:** Keep 12 to 15 core components covering all 6 scenarios rather than 20+.
 3. **Keep core 4 ERC checks + `.kicad_sch` structural check:** Defer optional pin-capability warnings (`WARN_PIN_CAPABILITY`) if core voltage, current, conflict, connectivity, and firmware checks are solid.
 4. Never cut: 5-agent ADK orchestration, deterministic tool calls, passing unit tests, 6 scenario runs, `Final project report.docx`, and `AI Engineering - Agents.pptx`.

@@ -102,21 +102,16 @@ Three verified 10-file bundles generated live against Lehmus AI are included und
 
 ## Documentation
 
-### High-Level Overviews & Test Reports
-- [Hardware Verification and System Test Results](TEST_RESULTS.md)
-- [System Architecture & Plan (English)](docs/architecture.md)
-- [Järjestelmäarkkitehtuuri ja suunnitelma (Suomi)](docs/architecture-fi.md)
+### Test Results & Data
+- [Hardware Verification and System Test Results](docs/TEST_RESULTS.md)
 - [Datasheet-Verified Component Catalog (30 components, 7 categories)](data/catalog.json)
 
-### Detailed Specifications & Task Breakdown (`docs/architecture/`)
+### Architecture & Specifications (`docs/architecture/`)
 - [Architecture Decision Record (ADR)](docs/architecture/00-decisions.md)
 - [Shared Contracts and Schemas](docs/architecture/01-shared-contracts-and-schemas.md)
 - [AI Pipeline and CLI Specification](docs/architecture/02-agent-pipeline-and-cli.md)
 - [Catalog, ERC, KiCad Export, and Static Tools Specification](docs/architecture/03-catalog-erc-and-tools.md)
 - [Implementation Roadmap](docs/architecture/04-implementation-roadmap.md)
-- [Member 1 Tasks: AI Pipeline and Software](docs/architecture/05-member-1-tasks-ai-software.md)
-- [Member 2 Tasks: Electronics and Verification (EN)](docs/architecture/06-member-2-tasks-electronics.md)
-- [Jäsenen 2 tehtävät: Elektroniikka ja tarkistus (FI)](docs/architecture/06-member-2-tasks-electronics-fi.md)
 
 ## Repository Structure
 
@@ -127,13 +122,12 @@ Three verified 10-file bundles generated live against Lehmus AI are included und
 ├── pyproject.toml
 ├── uv.lock
 ├── README.md
-├── TEST_RESULTS.md
+├── AGENTS.md
 ├── data/
 │   └── catalog.json                  # 30 datasheet-verified low-voltage components
 ├── docs/
-│   ├── architecture.md
-│   ├── architecture-fi.md
-│   └── architecture/                 # ADRs, frozen schemas, roadmap, and member tasks
+│   ├── TEST_RESULTS.md               # Hardware verification and live system test results
+│   └── architecture/                 # ADRs, frozen schemas, specs, and roadmap
 ├── src/hw_architect/
 │   ├── __init__.py
 │   ├── __main__.py
